@@ -16,8 +16,8 @@ export type ControlProps = {
 };
 
 function sizing(p: ControlProps) {
-  const height = p.controlSize === "tiny" ? 24 : 32;
-  const paddingHorizontal = p.controlSize === "tiny" ? 4 : 10;
+  const height = p.controlSize === "tiny" ? 24 : 28;
+  const paddingHorizontal = p.controlSize === "tiny" ? 4 : 6;
   let paddingIcon = paddingHorizontal + (p.icon ? 20 : 0);
 
   if (p.iconOnly) {
@@ -42,54 +42,51 @@ const Root = styled.div<ControlProps>`
   position: relative;
   height: ${(p) => sizing(p).height};
   width: ${(p) => sizing(p).width};
-  color: var(--eb-text, #0f172a);
-  background-color: var(--eb-surface-muted, #f8fafc);
+  color: black;
 
   ${(p) => {
-    const baseOutline = `box-shadow: inset 0 0 0 1px ${
-      p.hasError ? Colors.red : "var(--eb-border, #e2e8f0)"
-    };`;
-    const hoverOutline = `
-      background-color: var(--eb-surface-hover, #f1f5f9);
-      box-shadow: inset 0 0 0 1px ${
-        p.hasError ? Colors.red : "var(--eb-border-hover, #cbd5e1)"
-      };
+    const outlineStyles = `
+      box-shadow: 0 0 0 1px ${p.hasError ? "red" : Colors.black10};
       .ss-arrow {
         color: black;
       }
     `;
 
-    if (p.disabled) {
-      return `
-        ${baseOutline}
-        color: ${Colors.black40};
-      `;
-    }
-
-    return `
-      ${baseOutline}
-      &:hover {
-        ${hoverOutline}
+    if (p.withBorder) {
+      if (p.disabled) {
+        return `
+          ${outlineStyles}
+          color: ${Colors.black40};
+        `;
+      } else {
+        return `
+          ${outlineStyles}
+        `;
       }
-    `;
+    } else {
+      if (p.disabled) {
+        return `
+          color: ${Colors.black40};
+        `;
+      } else {
+        return `
+          &:hover {
+             ${outlineStyles}
+          }
+        `;
+      }
+    }
   }}
 
   &:focus-within {
-    background-color: var(--eb-surface, #ffffff);
-    box-shadow: inset 0 0 0 1px
-        ${(p) => (p.hasError ? Colors.red : "var(--eb-accent, #2563eb)")},
-      0 0 0 3px
-        ${(p) =>
-          p.hasError
-            ? "rgba(239, 68, 68, 0.14)"
-            : "var(--eb-accent-ring, rgba(37, 99, 235, 0.14))"};
+    box-shadow: 0 0 0 2px ${(p) => (p.hasError ? Colors.red : Colors.focus)};
     .ss-arrow {
       color: black;
     }
   }
 
-  transition: background-color 120ms ease, box-shadow 120ms ease;
-  border-radius: 7px;
+  transition: box-shadow 0.1s;
+  border-radius: 2px;
   display: inline-block;
 
   ${Fonts.body};
