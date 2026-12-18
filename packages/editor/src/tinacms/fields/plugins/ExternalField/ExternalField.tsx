@@ -6,8 +6,8 @@ import {
   isIdReferenceToDocumentExternalValue,
   isResolvedCompoundExternalDataValue,
 } from "@lololabs/easyblocks-core";
-import { Select, SelectItem } from "@easyblocks/design-system";
-import { dotNotationGet, toArray } from "@easyblocks/utils";
+import { Select, SelectItem } from "@lololabs/easyblocks-design-system";
+import { dotNotationGet, toArray } from "@lololabs/easyblocks-utils";
 import React, { ComponentType, useLayoutEffect } from "react";
 import {
   EditorContextType,

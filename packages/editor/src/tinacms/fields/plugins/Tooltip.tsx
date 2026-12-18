@@ -1,4 +1,4 @@
-import { Fonts } from "@easyblocks/design-system";
+import { Fonts } from "@lololabs/easyblocks-design-system";
 import React, { CSSProperties, forwardRef, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import styled from "styled-components";

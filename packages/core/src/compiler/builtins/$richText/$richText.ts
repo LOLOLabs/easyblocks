@@ -1,4 +1,4 @@
-import { dotNotationGet, nonNullable, range } from "@easyblocks/utils";
+import { dotNotationGet, nonNullable, range } from "@lololabs/easyblocks-utils";
 import { Locale, getFallbackLocaleForLocale } from "../../../locales";
 import {
   NoCodeComponentDefinition,

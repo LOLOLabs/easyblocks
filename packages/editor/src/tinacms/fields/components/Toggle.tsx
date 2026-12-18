@@ -1,5 +1,5 @@
 import { InternalField } from "@lololabs/easyblocks-core/_internals";
-import { Toggle as DesignSystemToggle } from "@easyblocks/design-system";
+import { Toggle as DesignSystemToggle } from "@lololabs/easyblocks-design-system";
 import React, { FC } from "react";
 import styled from "styled-components";
 

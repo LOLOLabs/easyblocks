@@ -1,5 +1,9 @@
 "use client";
-import { deepClone, deepCompare, dotNotationGet } from "@easyblocks/utils";
+import {
+  deepClone,
+  deepCompare,
+  dotNotationGet,
+} from "@lololabs/easyblocks-utils";
 import lodash from "lodash";
 const { throttle } = lodash;
 import React, {

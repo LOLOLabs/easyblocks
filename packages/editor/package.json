@@ -81,8 +81,8 @@
   },
   "devDependencies": {
     "@easyblocks/build-tools": "workspace:*",
-    "@easyblocks/design-system": "workspace:*",
-    "@easyblocks/utils": "workspace:*",
+    "@lololabs/easyblocks-design-system": "workspace:*",
+    "@lololabs/easyblocks-utils": "workspace:*",
     "@jest/types": "^26.6.2",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^14.0.0",

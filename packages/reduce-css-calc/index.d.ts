@@ -1,8 +1,5 @@
-declare module "@easyblocks/reduce-css-calc" {
-  const reduceCSSCalc: (
-    x: string,
-    precision: number,
-    map?: { vw?: number; percent?: number }
-  ) => string;
-  export { reduceCSSCalc };
-}
+export declare function reduceCSSCalc(
+  value: string,
+  precision?: number,
+  map?: { vw?: number; percent?: number }
+): string;

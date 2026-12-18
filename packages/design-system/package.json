@@ -1,18 +1,39 @@
 {
-  "name": "@easyblocks/design-system",
-  "version": "1.0.10",
-  "main": "dist/cjs/index.js",
-  "module": "dist/es/index.js",
-  "types": "dist/index.d.ts",
-  "private": true,
+  "name": "@lololabs/easyblocks-design-system",
+  "version": "1.0.0",
+  "description": "UI primitives, tokens, modals, selects, sliders, and Studio controls for LOLOLabs Easyblocks SDK",
+  "author": "LOLOLabs",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "easyblocks",
+    "lololabs",
+    "design-system",
+    "ui",
+    "react"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LOLOLabs/easyblocks.git",
+    "directory": "packages/design-system"
+  },
+  "homepage": "https://github.com/LOLOLabs/easyblocks#readme",
+  "bugs": {
+    "url": "https://github.com/LOLOLabs/easyblocks/issues"
+  },
+  "type": "module",
+  "main": "./dist/cjs/index.cjs",
+  "module": "./dist/es/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/es/index.js",
-      "require": "./dist/cjs/index.js",
       "browser": "./dist/es/index.js",
-      "node": "./dist/cjs/index.js",
-      "default": "./dist/cjs/index.js"
+      "node": "./dist/cjs/index.cjs",
+      "import": "./dist/es/index.js",
+      "require": "./dist/cjs/index.cjs"
     }
   },
   "sideEffects": false,
@@ -38,19 +59,22 @@
     "@types/react-modal": "^3.13.1"
   },
   "peerDependencies": {
-    "react": "^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0"
+    "react": "^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0",
+    "react-dom": "^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0"
   },
   "scripts": {
     "dev": "concurrently -n bundle,emit-declarations 'npm run bundle:watch' 'npm run emit-declarations:watch'",
-    "build": "rollup -c rollup.config.js && tsc",
+    "build": "rollup -c rollup.config.js && tsc && node ../build-tools/src/fix-dts-specifiers.cjs ./dist",
     "bundle": "rollup -c rollup.config.js",
     "bundle:watch": "rollup -c rollup.config.js --watch",
-    "emit-declarations": "tsc",
-    "emit-declarations:watch": "tsc --watch --preserveWatchOutput"
+    "emit-declarations": "tsc && node ../build-tools/src/fix-dts-specifiers.cjs ./dist",
+    "emit-declarations:watch": "tsc --watch --preserveWatchOutput",
+    "check": "tsc --noEmit --emitDeclarationOnly false"
   },
   "files": [
     "dist/",
     "package.json",
+    "README.md",
     "LICENSE.md"
   ]
 }

@@ -9,7 +9,7 @@ import {
   findComponentDefinition,
   normalize,
 } from "@lololabs/easyblocks-core/_internals";
-import { dotNotationGet } from "@easyblocks/utils";
+import { dotNotationGet } from "@lololabs/easyblocks-utils";
 
 import { useEditorContext } from "./EditorContext";
 import { TemplatePicker, TemplatesDictionary } from "./TemplatePicker";

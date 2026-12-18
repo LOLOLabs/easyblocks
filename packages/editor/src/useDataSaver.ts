@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import { NoCodeComponentEntry, Document } from "@lololabs/easyblocks-core";
-import { deepClone, deepCompare } from "@easyblocks/utils";
+import { deepClone, deepCompare } from "@lololabs/easyblocks-utils";
 
 import { EditorContextType } from "./EditorContext";
 import { getConfigSnapshot } from "./utils/config/getConfigSnapshot";
@@ -17,10 +17,10 @@ export function useDataSaver(
   initialDocument: Document | null,
   editorContext: EditorContextType
 ) {
-  const remoteDocument = useRef<Document | null>(initialDocument);
-  const lastInitialKeyRef = useRef<string>(
-    `${initialDocument?.id ?? ""}:${initialDocument?.version ?? ""}`
+  const remoteDocument = useRef<Document | null>(
+    initialDocument ? { ...initialDocument } : null
   );
+  const lastInitialDocumentRef = useRef<Document | null>(initialDocument);
   const wasSaveNowCalled = useRef<boolean>(false);
 
   /**
@@ -35,23 +35,22 @@ export function useDataSaver(
     );
   }
 
-  const currentInitialKey = `${initialDocument?.id ?? ""}:${
-    initialDocument?.version ?? ""
-  }`;
-  if (lastInitialKeyRef.current !== currentInitialKey) {
-    lastInitialKeyRef.current = currentInitialKey;
-    remoteDocument.current = initialDocument;
+  const lastSavedValuesRef = useRef<NoCodeComponentEntry>(
+    editorContext.form.values
+  );
+
+  if (lastInitialDocumentRef.current !== initialDocument) {
+    lastInitialDocumentRef.current = initialDocument;
+    remoteDocument.current = initialDocument ? { ...initialDocument } : null;
     wasSaveNowCalled.current = false;
     if (initialDocument === null) {
       initialConfigInCaseOfMissingDocument.current = deepClone(
         editorContext.form.values
       );
+    } else {
+      lastSavedValuesRef.current = editorContext.form.values;
     }
   }
-
-  const lastSavedValuesRef = useRef<NoCodeComponentEntry>(
-    editorContext.form.values
-  );
 
   const editorContextRef = useRef(editorContext);
   editorContextRef.current = editorContext;
@@ -144,7 +143,7 @@ export function useDataSaver(
           return [];
         });
 
-        remoteDocument.current = latestDocument;
+        remoteDocument.current = { ...latestDocument };
         lastSavedValuesRef.current = latestConfig;
 
         // Notify when local config was modified
@@ -167,8 +166,11 @@ export function useDataSaver(
             version: remoteDocument.current.version,
           });
 
-          remoteDocument.current.entry = localConfigSnapshot;
-          remoteDocument.current.version = updatedDocument.version;
+          remoteDocument.current = {
+            ...remoteDocument.current,
+            entry: localConfigSnapshot,
+            version: updatedDocument.version,
+          };
           lastSavedValuesRef.current = localConfig;
 
           await runSaveCallback();
@@ -178,19 +180,20 @@ export function useDataSaver(
   }, []);
 
   const inProgress = useRef<Promise<void> | null>(null);
+  const idleHandleRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (
-      remoteDocument.current !== null &&
-      lastInitialKeyRef.current ===
-        `${initialDocument?.id ?? ""}:${initialDocument?.version ?? ""}`
-    ) {
-      lastSavedValuesRef.current = editorContextRef.current.form.values;
-    }
-  }, [initialDocument?.id, initialDocument?.version]);
-
-  useEffect(() => {
-    let idleHandle: number | null = null;
+    const cancelQueuedIdleTick = () => {
+      const win = typeof window !== "undefined" ? (window as any) : undefined;
+      if (
+        idleHandleRef.current !== null &&
+        win &&
+        typeof win.cancelIdleCallback === "function"
+      ) {
+        win.cancelIdleCallback(idleHandleRef.current);
+      }
+      idleHandleRef.current = null;
+    };
 
     const scheduleIdleTick = () => {
       // We ignore ticks when previous requests are in progress
@@ -199,18 +202,22 @@ export function useDataSaver(
       }
 
       const run = () => {
-        idleHandle = null;
+        idleHandleRef.current = null;
         if (inProgress.current !== null || wasSaveNowCalled.current) {
           return;
         }
-        inProgress.current = onTick().finally(() => {
-          inProgress.current = null;
+        const savePromise = onTick().finally(() => {
+          if (inProgress.current === savePromise) {
+            inProgress.current = null;
+          }
         });
+        inProgress.current = savePromise;
       };
 
       const win = typeof window !== "undefined" ? (window as any) : undefined;
       if (win && typeof win.requestIdleCallback === "function") {
-        idleHandle = win.requestIdleCallback(run, { timeout: 2000 });
+        cancelQueuedIdleTick();
+        idleHandleRef.current = win.requestIdleCallback(run, { timeout: 2000 });
       } else {
         run();
       }
@@ -220,30 +227,36 @@ export function useDataSaver(
 
     return () => {
       clearInterval(interval);
-      const win = typeof window !== "undefined" ? (window as any) : undefined;
-      if (
-        idleHandle !== null &&
-        win &&
-        typeof win.cancelIdleCallback === "function"
-      ) {
-        win.cancelIdleCallback(idleHandle);
-      }
+      cancelQueuedIdleTick();
     };
   }, [initialDocument, onTick]);
 
   const flushSave = useCallback(async () => {
-    const { current: promise } = inProgress;
+    const win = typeof window !== "undefined" ? (window as any) : undefined;
+    if (
+      idleHandleRef.current !== null &&
+      win &&
+      typeof win.cancelIdleCallback === "function"
+    ) {
+      win.cancelIdleCallback(idleHandleRef.current);
+    }
+    idleHandleRef.current = null;
 
-    // Wait until inProgress is resolved
-    if (promise) {
+    while (inProgress.current !== null) {
       try {
-        await promise;
-      } catch (err) {
+        await inProgress.current;
+      } catch {
         // noop
       }
     }
 
-    await onTick();
+    const nextSave = onTick().finally(() => {
+      if (inProgress.current === nextSave) {
+        inProgress.current = null;
+      }
+    });
+    inProgress.current = nextSave;
+    await nextSave;
   }, [onTick]);
 
   const saveNow = useCallback(async () => {

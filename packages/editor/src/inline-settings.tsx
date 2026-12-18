@@ -53,8 +53,8 @@ const FormBody = styled.div`
   flex-direction: column;
   width: 100%;
   height: 100%;
-  border-top: none;
-  background-color: var(--eb-surface, #ffffff);
+  border-top: 1px solid var(--tina-color-grey-2);
+  background-color: white;
 `;
 
 const Wrapper = styled.div`
@@ -63,18 +63,4 @@ const Wrapper = styled.div`
   width: 100%;
   height: 100%;
   overflow-y: auto;
-
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 9999px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-    border-left: none;
-  }
 `;

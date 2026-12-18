@@ -1,6 +1,11 @@
 import { InternalField } from "@lololabs/easyblocks-core/_internals";
-import { Fonts, Icons, Typography } from "@easyblocks/design-system";
-import { toArray } from "@easyblocks/utils";
+import {
+  Colors,
+  Fonts,
+  Icons,
+  Typography,
+} from "@lololabs/easyblocks-design-system";
+import { toArray } from "@lololabs/easyblocks-utils";
 import React, { useContext, useMemo, memo } from "react";
 import styled, { css } from "styled-components";
 import { useEditorContext } from "../../EditorContext";
@@ -197,8 +202,8 @@ export const FieldsBuilder = memo(({ form, fields }: FieldsBuilderProps) => {
     <div
       css={css`
         height: 1px;
-        margin-top: 4px;
-        background-color: var(--eb-surface-hover, #f1f5f9);
+        margin-top: -1px;
+        background-color: ${Colors.black10};
       `}
     />
   );
@@ -296,16 +301,10 @@ const FieldsGroupLabel = styled.div`
   justify-content: space-between;
   width: 100%;
 
-  padding: 14px 16px 8px;
+  padding: 20px 16px 10px 16px;
 
   ${Fonts.label};
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--eb-text-muted, #64748b);
-  user-select: none;
-  transition: color 120ms ease;
+  color: #000;
 `;
 
 const FieldsGroup = styled.div`
@@ -323,19 +322,10 @@ const FieldsGroup = styled.div`
       display: none;
       content: "";
     }
-
-    svg {
-      color: #94a3b8;
-      transition: transform 150ms ease, color 150ms ease;
-    }
   }
 
   details summary {
     cursor: pointer;
-
-    &:hover ${FieldsGroupLabel} {
-      color: var(--eb-text, #0f172a);
-    }
   }
 
   details[open] summary {

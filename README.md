@@ -4,16 +4,19 @@ The React toolkit for building completely customised visual page builders — fo
 
 ## Packages
 
-| Package                                          | Description                                                                                                                                                    |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@lololabs/easyblocks-core`](packages/core)     | Core compiler, `<Easyblocks />` renderer, `renderBox` / `getSectionPaintStyle` helpers, and `IndexedDBBackend`                                                 |
-| [`@lololabs/easyblocks-editor`](packages/editor) | Visual Studio editor (`<EasyblocksEditor />`) with container embedding, rAF-coalesced zero-copy bridge, idle autosave, and Studio UI theme                     |
-| [`@lololabs/easyblocks-canvas`](packages/canvas) | Standalone lightweight iframe canvas runtime (`<EasyblocksCanvasRuntime />`) with zero dependency on `easyblocks-editor`, `styled-components`, or `final-form` |
+| Package                                                            | Description                                                                                                                                                    |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@lololabs/easyblocks-core`](packages/core)                       | Core compiler, `<Easyblocks />` renderer, `renderBox` / `getSectionPaintStyle` helpers, and `IndexedDBBackend`                                                 |
+| [`@lololabs/easyblocks-editor`](packages/editor)                   | Visual Studio editor (`<EasyblocksEditor />`) with container embedding, rAF-coalesced zero-copy bridge, idle autosave, and Studio UI theme                     |
+| [`@lololabs/easyblocks-canvas`](packages/canvas)                   | Standalone lightweight iframe canvas runtime (`<EasyblocksCanvasRuntime />`) with zero dependency on `easyblocks-editor`, `styled-components`, or `final-form` |
+| [`@lololabs/easyblocks-design-system`](packages/design-system)     | UI primitives, Studio tokens, buttons, selects, range sliders, modals, tabs, tooltips, and icons for custom Studio widgets                                     |
+| [`@lololabs/easyblocks-utils`](packages/utils)                     | Shared pure utilities (`deepClone`, `deepCompare`, `dotNotationGet`, `dotNotationSet`, `cleanString`, `uniqueId`, `serialize`)                                 |
+| [`@lololabs/easyblocks-reduce-css-calc`](packages/reduce-css-calc) | CSS `calc()` reducer used for responsive Easyblocks token evaluation (`reduceCSSCalc`)                                                                         |
 
 ## Installation
 
 ```bash
-pnpm add @lololabs/easyblocks-core @lololabs/easyblocks-editor @lololabs/easyblocks-canvas
+pnpm add @lololabs/easyblocks-core @lololabs/easyblocks-editor @lololabs/easyblocks-canvas @lololabs/easyblocks-design-system @lololabs/easyblocks-utils @lololabs/easyblocks-reduce-css-calc
 ```
 
 Peer dependencies support React `^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0`.
@@ -107,6 +110,15 @@ export function SectionRenderer({
 ```
 
 For void elements such as `<img>`, omit or pass `undefined` as the third argument to `renderBox(Img, { alt: "..." })`.
+
+## Example App
+
+A complete standalone Next.js 15 + React 19 App Router showcase demonstrating all three published npm packages (`core`, `canvas`, and `editor`) alongside an interactive comparison against upstream Swell Easyblocks lives in [`examples/nextjs-sdk-showcase`](examples/nextjs-sdk-showcase):
+
+```bash
+cd examples/nextjs-sdk-showcase
+pnpm install && pnpm run dev
+```
 
 ## Development
 

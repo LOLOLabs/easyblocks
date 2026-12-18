@@ -18,13 +18,14 @@ import {
 } from "@lololabs/easyblocks-core/_internals";
 import {
   ButtonGhost,
+  Colors,
   Fonts,
   Icons,
   ThumbnailButton,
   ThumbnailType,
   Typography,
-} from "@easyblocks/design-system";
-import { dotNotationGet, toArray } from "@easyblocks/utils";
+} from "@lololabs/easyblocks-design-system";
+import { dotNotationGet, toArray } from "@lololabs/easyblocks-utils";
 import React from "react";
 import ReactDOM from "react-dom";
 import styled, { css, keyframes } from "styled-components";
@@ -95,14 +96,7 @@ const BlockField = ({ field, input, isLabelHidden }: BlockFieldProps) => {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin: 2px 10px;
-          padding: 5px 8px;
-          border-radius: 8px;
-          transition: background-color 120ms ease;
-
-          &:hover {
-            background-color: var(--eb-surface-muted, #f8fafc);
-          }
+          padding: 4px 16px;
         `}
       >
         {config !== null && (
@@ -200,9 +194,8 @@ function AddButton({ onAdd }: AddButtonProps) {
             width: 32px;
             height: 32px;
             margin-left: -1px;
-            border: 1px dashed var(--eb-border-hover, #cbd5e1);
-            border-radius: 6px;
-            background-color: var(--eb-surface-muted, #f8fafc);
+            border: 1px dashed ${Colors.black20};
+            border-radius: 2px;
           `}
         >
           <Icons.Add size={16} />
@@ -390,20 +383,6 @@ const PanelBody = styled.div`
   position: relative;
   height: 100%;
   overflow-y: auto;
-
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 9999px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-    border-left: none;
-  }
 `;
 
 const GroupPanelKeyframes = keyframes`

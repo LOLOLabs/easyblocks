@@ -1,6 +1,10 @@
 import { Option } from "@lololabs/easyblocks-core";
 import { InternalField } from "@lololabs/easyblocks-core/_internals";
-import { Icons, SelectInline, ToggleButton } from "@easyblocks/design-system";
+import {
+  Icons,
+  SelectInline,
+  ToggleButton,
+} from "@lololabs/easyblocks-design-system";
 import React from "react";
 import { FieldMixedValue } from "../../../types";
 import { FieldRenderProps } from "../../form-builder";

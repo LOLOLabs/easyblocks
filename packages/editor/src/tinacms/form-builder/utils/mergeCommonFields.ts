@@ -3,7 +3,7 @@ import {
   InternalComponentDefinition,
   InternalField,
 } from "@lololabs/easyblocks-core/_internals";
-import { last } from "@easyblocks/utils";
+import { last } from "@lololabs/easyblocks-utils";
 import { getUniqueValues } from "../../fields/components/getUniqueValues";
 
 export interface MergeCommonFieldsParameters {

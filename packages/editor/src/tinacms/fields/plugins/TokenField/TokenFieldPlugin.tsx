@@ -12,11 +12,12 @@ import {
   responsiveValueGetDefinedValue,
 } from "@lololabs/easyblocks-core";
 import {
+  Colors,
   Input,
   Select,
   SelectItem,
   SelectSeparator,
-} from "@easyblocks/design-system";
+} from "@lololabs/easyblocks-design-system";
 import React, {
   ComponentType,
   Fragment,
@@ -424,12 +425,7 @@ function isValidFontTokenValue(value: unknown): value is {
 const Root = styled.div`
   display: flex;
   flex-direction: column;
-  width: 100%;
-  align-items: stretch;
-
-  & > button {
-    width: 100%;
-  }
+  align-items: flex-end;
 `;
 
 export const TokenFieldPlugin = {
@@ -468,7 +464,7 @@ const SelectColorTokenItem = forwardRef<
             cy="8.00024"
             r="6.78931"
             fill={props.previewColor ?? "#fff"}
-            stroke="rgba(15, 23, 42, 0.18)"
+            stroke={Colors.black100}
           />
         </svg>
         <span>{props.children}</span>

@@ -1,4 +1,4 @@
-import { toArray } from "@easyblocks/utils";
+import { toArray } from "@lololabs/easyblocks-utils";
 import { NoCodeComponentEntry, AnyContextWithDefinitions } from "../types";
 import { InternalComponentDefinition } from "./types";
 

@@ -6,9 +6,10 @@ import {
 import {
   ButtonPrimary,
   ButtonSecondary,
+  Colors,
   Fonts,
-} from "@easyblocks/design-system";
-import { dotNotationGet } from "@easyblocks/utils";
+} from "@lololabs/easyblocks-design-system";
+import { dotNotationGet } from "@lololabs/easyblocks-utils";
 import React, { memo } from "react";
 import styled from "styled-components";
 import { useEditorContext } from "./EditorContext";
@@ -18,9 +19,7 @@ const IdWrapper = styled.div`
   display: block;
   padding: 16px;
   ${Fonts.body}
-  font-size: 11px;
-  color: #94a3b8;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: ${Colors.black40};
 `;
 
 interface SidebarFooterProps {

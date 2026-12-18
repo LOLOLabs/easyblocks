@@ -7,8 +7,12 @@ import {
   findComponentDefinitionById,
   parsePath,
 } from "@lololabs/easyblocks-core/_internals";
-import { ButtonGhost, Icons, Typography } from "@easyblocks/design-system";
-import { toArray } from "@easyblocks/utils";
+import {
+  ButtonGhost,
+  Icons,
+  Typography,
+} from "@lololabs/easyblocks-design-system";
+import { toArray } from "@lololabs/easyblocks-utils";
 import React, { useContext, useRef } from "react";
 import type { FieldRenderProps } from "react-final-form";
 import { css } from "styled-components";
@@ -141,7 +145,6 @@ function IdentityField({ input, field }: IdentityFieldProps) {
         gap: 8px;
         min-height: 28px;
         padding: 10px;
-        background-color: var(--eb-surface-muted, #f8fafc);
       `}
     >
       <div

@@ -2,7 +2,10 @@ import {
   duplicateConfig,
   useEasyblocksCanvasContext,
 } from "@lololabs/easyblocks-core/_internals";
-import { dotNotationGet, preOrderPathComparator } from "@easyblocks/utils";
+import {
+  dotNotationGet,
+  preOrderPathComparator,
+} from "@lololabs/easyblocks-utils";
 import { useEffect } from "react";
 import { AnyContextWithDefinitions } from "@lololabs/easyblocks-core";
 import { ExtraKeys, useWindowKeyDown } from "./useWindowKeyDown";

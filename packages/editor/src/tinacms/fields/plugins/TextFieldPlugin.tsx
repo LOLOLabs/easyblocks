@@ -3,7 +3,7 @@ import {
   InternalField,
   useTextValue,
 } from "@lololabs/easyblocks-core/_internals";
-import { Input } from "@easyblocks/design-system";
+import { Input } from "@lololabs/easyblocks-design-system";
 import React from "react";
 import { FieldRenderProps } from "react-final-form";
 import { useEditorContext } from "../../../EditorContext";

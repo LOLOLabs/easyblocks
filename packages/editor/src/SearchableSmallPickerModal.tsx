@@ -1,4 +1,4 @@
-import { BasicRow, Modal } from "@easyblocks/design-system";
+import { BasicRow, Modal } from "@lololabs/easyblocks-design-system";
 import React, { ChangeEvent, useState } from "react";
 import { useEditorContext } from "./EditorContext";
 import { Template } from "./types";

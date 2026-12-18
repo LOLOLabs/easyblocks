@@ -1,6 +1,7 @@
 import React, {
   Fragment,
   memo,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -189,6 +190,15 @@ const BlocksControls = memo(function BlocksControls({
         : verticalListSortingStrategy,
   });
 
+  const { setNodeRef: setSortableNodeRef } = sortable;
+  const handleBlockRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      setNode(el);
+      setSortableNodeRef(el);
+    },
+    [setSortableNodeRef]
+  );
+
   useEffect(() => {
     return () => {
       if (!store) return;
@@ -279,10 +289,7 @@ const BlocksControls = memo(function BlocksControls({
         data-direction={direction}
         data-insert-pos={isInsertingBefore ? "before" : "after"}
         className={classes.wrapper().className}
-        ref={(el) => {
-          setNode(el);
-          sortable.setNodeRef(el);
-        }}
+        ref={handleBlockRef}
         onClick={focusOnBlock}
         {...sortable.attributes}
         {...sortable.listeners}

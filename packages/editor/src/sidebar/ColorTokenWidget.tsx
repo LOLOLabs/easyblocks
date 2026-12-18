@@ -1,5 +1,5 @@
 import type { TokenTypeWidgetComponentProps } from "@lololabs/easyblocks-core";
-import { Input } from "@easyblocks/design-system";
+import { Input } from "@lololabs/easyblocks-design-system";
 import React, { useState } from "react";
 import { validateColor } from "./validate-color";
 

@@ -1,0 +1,902 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { EasyblocksEditor } from "@lololabs/easyblocks-editor";
+import type { NoCodeComponentEntry } from "@lololabs/easyblocks-core";
+import {
+  cleanString,
+  deepClone,
+  deepCompare,
+} from "@lololabs/easyblocks-utils";
+import {
+  Activity,
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  CopyPlus,
+  Eye,
+  GripVertical,
+  Layers,
+  LayoutGrid,
+  Palette,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  RotateCcw,
+  Save,
+  Search,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import {
+  ensureShowcaseDocumentsSeeded,
+  resetShowcaseDocument,
+} from "@/easyblocks/backend";
+import { easyblocksComponents } from "@/easyblocks/components";
+import { easyblocksConfig } from "@/easyblocks/config";
+import { SHOWCASE_COMPONENT_DEFINITIONS } from "@/easyblocks/definitions";
+import {
+  PALETTE_CATALOG,
+  SHOWCASE_PAGES,
+  clonePaletteEntryFresh,
+  type PaletteCatalogItem,
+  type PaletteCategory,
+} from "@/easyblocks/seeds";
+
+interface BridgePayloadLike {
+  formValues?: {
+    _id?: string;
+    _component?: string;
+    sections?: NoCodeComponentEntry[];
+  };
+  focussedField?: string[];
+}
+
+interface EditorContextLike {
+  setFocussedField?: (field: string[] | string) => void;
+  form?: {
+    mutators?: {
+      move?: (name: string, from: number, to: number) => void;
+    };
+  };
+  actions?: {
+    insertItem?: (args: {
+      name: string;
+      index: number;
+      block: NoCodeComponentEntry;
+    }) => void;
+    duplicateItems?: (paths: string[]) => void;
+    removeItems?: (paths: string[]) => void;
+    openComponentPicker?: (config: {
+      path: string;
+    }) => Promise<NoCodeComponentEntry | undefined>;
+    runChange?: (cb: () => string[] | undefined | void) => void;
+  };
+}
+
+type WindowWithBridge = Window & {
+  __easyblocksCanvasBridge?: {
+    current: BridgePayloadLike | null;
+    subscribe: (listener: (payload: BridgePayloadLike) => void) => () => void;
+  };
+  editorWindowAPI?: {
+    flushSave?: () => Promise<void> | void;
+    editorContext?: EditorContextLike;
+  };
+};
+
+const PALETTE_CATEGORY_ORDER: PaletteCategory[] = [
+  "Layout & Navigation",
+  "Heroes & Media",
+  "Composable Grids",
+  "Content & Proof",
+  "Conversion & Utility",
+];
+
+function getDefinitionLabel(componentId: string): string {
+  const match = SHOWCASE_COMPONENT_DEFINITIONS.find(
+    (def) => def.id === componentId
+  );
+  return match?.label ?? componentId;
+}
+
+function getNestedCountLabel(entry: NoCodeComponentEntry): string | null {
+  if (Array.isArray(entry.cards)) return `${entry.cards.length} cards`;
+  if (Array.isArray(entry.tiers)) return `${entry.tiers.length} tiers`;
+  if (Array.isArray(entry.items)) return `${entry.items.length} FAQs`;
+  if (entry._component === "RichContentSection") return "Rich Text";
+  return null;
+}
+
+export function StudioWorkspace() {
+  const searchParams = useSearchParams();
+  const requestedDoc = searchParams.get("doc");
+  const initialDoc = SHOWCASE_PAGES.some((p) => p.id === requestedDoc)
+    ? (requestedDoc as string)
+    : "home";
+
+  const [ready, setReady] = useState(false);
+  const [activeDocId, setActiveDocId] = useState(initialDoc);
+  const [documentRevision, setDocumentRevision] = useState(1);
+  const [theme, setTheme] = useState<"studio" | "classic">("classic");
+  const [iframeLoads, setIframeLoads] = useState(0);
+  const [bridgeFrames, setBridgeFrames] = useState(0);
+  const [statusNote, setStatusNote] = useState<string>("Ready");
+  const [isBusy, setIsBusy] = useState(false);
+
+  const [isLeftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [leftTab, setLeftTab] = useState<"components" | "layers">("components");
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [sections, setSections] = useState<NoCodeComponentEntry[]>([]);
+  const [focussedField, setFocussedField] = useState<string[]>([]);
+  const [draggingTemplate, setDraggingTemplate] =
+    useState<PaletteCatalogItem | null>(null);
+  const [dropSlotIndex, setDropSlotIndex] = useState<number | null>(null);
+  const [draggingLayerIndex, setDraggingLayerIndex] = useState<number | null>(
+    null
+  );
+  const [dropLayerIndex, setDropLayerIndex] = useState<number | null>(null);
+  const [isModified, setIsModified] = useState(false);
+
+  const mountRef = useRef<HTMLDivElement>(null);
+  const autoSelectedKeyRef = useRef<string | null>(null);
+  const baselineByKeyRef = useRef<Record<string, Record<string, any>>>({});
+  const activeKey = `${activeDocId}:${documentRevision}`;
+  const activeKeyRef = useRef(activeKey);
+  activeKeyRef.current = activeKey;
+
+  useEffect(() => {
+    let active = true;
+    ensureShowcaseDocumentsSeeded()
+      .then(() => {
+        if (active) setReady(true);
+      })
+      .catch((err) => {
+        console.error("Failed to seed showcase documents:", err);
+        if (active) setReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Track iframe mount/load count cleanly without modifying SDK internals
+  useEffect(() => {
+    if (!ready || !mountRef.current) return;
+
+    const trackedIframes = new WeakSet<HTMLIFrameElement>();
+    const countedInitialLoad = new WeakSet<HTMLIFrameElement>();
+
+    const attachIframe = (iframe: HTMLIFrameElement) => {
+      if (trackedIframes.has(iframe)) return;
+      trackedIframes.add(iframe);
+
+      const handleLoad = () => {
+        setIframeLoads((count) => count + 1);
+      };
+      iframe.addEventListener("load", handleLoad);
+
+      if (
+        !countedInitialLoad.has(iframe) &&
+        iframe.contentDocument?.readyState === "complete" &&
+        iframe.getAttribute("src") !== "about:blank"
+      ) {
+        countedInitialLoad.add(iframe);
+        setIframeLoads((count) => Math.max(count, 1));
+      }
+    };
+
+    const existing = mountRef.current.querySelector(
+      "#shopstory-canvas"
+    ) as HTMLIFrameElement | null;
+    if (existing) {
+      attachIframe(existing);
+    }
+
+    const observer = new MutationObserver(() => {
+      const el = mountRef.current?.querySelector(
+        "#shopstory-canvas"
+      ) as HTMLIFrameElement | null;
+      if (el) attachIframe(el);
+    });
+
+    observer.observe(mountRef.current, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [ready]);
+
+  // Subscribe to zero-copy window.__easyblocksCanvasBridge frames + mirror live sections & selection
+  useEffect(() => {
+    if (!ready) return;
+
+    let unsubscribe: (() => void) | null = null;
+    let pollTimer: number | null = null;
+
+    const applyBridgePayload = (payload: BridgePayloadLike) => {
+      setBridgeFrames((n) => n + 1);
+      const nextSections = Array.isArray(payload.formValues?.sections)
+        ? payload.formValues.sections
+        : [];
+      const nextFocus = Array.isArray(payload.focussedField)
+        ? payload.focussedField
+        : [];
+      setSections(nextSections);
+      setFocussedField(nextFocus);
+
+      if (payload.formValues) {
+        const key = activeKeyRef.current;
+        if (!(key in baselineByKeyRef.current)) {
+          baselineByKeyRef.current[key] = deepClone(payload.formValues);
+          setIsModified(false);
+        } else {
+          setIsModified(
+            !deepCompare(payload.formValues, baselineByKeyRef.current[key])
+          );
+        }
+      }
+
+      if (
+        nextSections.length > 0 &&
+        nextFocus.length === 0 &&
+        autoSelectedKeyRef.current !== activeKeyRef.current
+      ) {
+        autoSelectedKeyRef.current = activeKeyRef.current;
+        requestAnimationFrame(() => {
+          (
+            window as WindowWithBridge
+          ).editorWindowAPI?.editorContext?.setFocussedField?.(["sections.0"]);
+        });
+      }
+    };
+
+    const connectBridge = () => {
+      const bridge = (window as WindowWithBridge).__easyblocksCanvasBridge;
+      if (!bridge) return false;
+
+      if (bridge.current) {
+        applyBridgePayload(bridge.current);
+      }
+      unsubscribe = bridge.subscribe(applyBridgePayload);
+      return true;
+    };
+
+    if (!connectBridge()) {
+      pollTimer = window.setInterval(() => {
+        if (connectBridge() && pollTimer !== null) {
+          window.clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }, 100);
+    }
+
+    return () => {
+      if (pollTimer !== null) window.clearInterval(pollTimer);
+      if (unsubscribe) unsubscribe();
+    };
+  }, [ready]);
+
+  const insertPaletteTemplate = useCallback(
+    (item: PaletteCatalogItem, targetIndex?: number) => {
+      const editorCtx = (window as WindowWithBridge).editorWindowAPI
+        ?.editorContext;
+      if (!editorCtx?.actions?.insertItem) {
+        setStatusNote("Waiting for editor context…");
+        return;
+      }
+
+      const index =
+        typeof targetIndex === "number" ? targetIndex : sections.length;
+      const blockCopy = clonePaletteEntryFresh(item.entry);
+
+      editorCtx.actions.insertItem({
+        name: "sections",
+        index,
+        block: blockCopy,
+      });
+
+      setStatusNote(`Inserted "${item.label}" at position ${index + 1}`);
+    },
+    [sections.length]
+  );
+
+  const handleOpenPickerModal = useCallback(async () => {
+    const editorCtx = (window as WindowWithBridge).editorWindowAPI
+      ?.editorContext;
+    if (
+      !editorCtx?.actions?.openComponentPicker ||
+      !editorCtx.actions.insertItem
+    ) {
+      return;
+    }
+    const chosen = await editorCtx.actions.openComponentPicker({
+      path: "sections",
+    });
+    if (chosen) {
+      editorCtx.actions.insertItem({
+        name: "sections",
+        index: sections.length,
+        block: chosen,
+      });
+      setStatusNote(`Inserted "${chosen._component}" via Section Picker`);
+    }
+  }, [sections.length]);
+
+  const handleMoveSection = useCallback((fromIdx: number, toIdx: number) => {
+    const editorCtx = (window as WindowWithBridge).editorWindowAPI
+      ?.editorContext;
+    if (
+      !editorCtx?.actions?.runChange ||
+      !editorCtx.form?.mutators?.move ||
+      fromIdx === toIdx ||
+      fromIdx < 0 ||
+      toIdx < 0
+    ) {
+      return;
+    }
+
+    editorCtx.actions.runChange(() => {
+      editorCtx.form?.mutators?.move?.("sections", fromIdx, toIdx);
+      return [`sections.${toIdx}`];
+    });
+    setStatusNote(`Moved section ${fromIdx + 1} → ${toIdx + 1}`);
+  }, []);
+
+  const handleFocusSection = useCallback((index: number) => {
+    (
+      window as WindowWithBridge
+    ).editorWindowAPI?.editorContext?.setFocussedField?.([`sections.${index}`]);
+  }, []);
+
+  const handleDuplicateSection = useCallback((index: number) => {
+    const actions = (window as WindowWithBridge).editorWindowAPI?.editorContext
+      ?.actions;
+    actions?.duplicateItems?.([`sections.${index}`]);
+    setStatusNote(`Duplicated section ${index + 1}`);
+  }, []);
+
+  const handleDeleteSection = useCallback((index: number) => {
+    const actions = (window as WindowWithBridge).editorWindowAPI?.editorContext
+      ?.actions;
+    actions?.removeItems?.([`sections.${index}`]);
+    setStatusNote(`Removed section ${index + 1}`);
+  }, []);
+
+  const handleSwitchPage = useCallback(
+    async (nextDocId: string) => {
+      if (nextDocId === activeDocId || isBusy) return;
+      setIsBusy(true);
+      setStatusNote(`Flushing before switching to ${nextDocId}…`);
+      try {
+        await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
+        autoSelectedKeyRef.current = null;
+        setActiveDocId(nextDocId);
+        setStatusNote(`Switched to "${nextDocId}" (0 iframe reloads)`);
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [activeDocId, isBusy]
+  );
+
+  const handleFlushSave = useCallback(async () => {
+    setIsBusy(true);
+    setStatusNote("Flushing save…");
+    try {
+      await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
+      const stamp = new Date().toLocaleTimeString();
+      setStatusNote(`Saved at ${stamp}`);
+    } finally {
+      setIsBusy(false);
+    }
+  }, []);
+
+  const handleResetPage = useCallback(async () => {
+    if (isBusy) return;
+    setIsBusy(true);
+    setStatusNote(`Resetting "${activeDocId}"…`);
+    try {
+      await resetShowcaseDocument(activeDocId);
+      autoSelectedKeyRef.current = null;
+      setDocumentRevision((rev) => rev + 1);
+      setStatusNote(`Reloaded "${activeDocId}" via documentRevision`);
+    } finally {
+      setIsBusy(false);
+    }
+  }, [activeDocId, isBusy]);
+
+  const filteredCategories = useMemo(() => {
+    const q = cleanString(paletteQuery).toLowerCase();
+    return PALETTE_CATEGORY_ORDER.map((category) => ({
+      category,
+      items: PALETTE_CATALOG.filter((item) => {
+        if (item.category !== category) return false;
+        if (!q) return true;
+        return (
+          item.label.toLowerCase().includes(q) ||
+          item.description.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q)
+        );
+      }),
+    })).filter((group) => group.items.length > 0);
+  }, [paletteQuery]);
+
+  const activeSectionIndex = useMemo(() => {
+    if (focussedField.length === 0) return -1;
+    const match = /^sections\.(\d+)/.exec(focussedField[0]);
+    return match ? Number(match[1]) : -1;
+  }, [focussedField]);
+
+  return (
+    <div className="eb-studio-shell">
+      <div className="eb-studio-bar">
+        <div className="eb-studio-group">
+          <Link href="/" className="eb-studio-back">
+            <ArrowLeft size={13} />
+            <span>Overview</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setLeftPanelOpen((open) => !open)}
+            className="eb-studio-btn"
+            title={
+              isLeftPanelOpen
+                ? "Hide Components & Layers panel"
+                : "Show Components & Layers panel"
+            }
+          >
+            {isLeftPanelOpen ? (
+              <PanelLeftClose size={13} />
+            ) : (
+              <PanelLeftOpen size={13} />
+            )}
+            <span>Library</span>
+          </button>
+
+          <div
+            className="eb-studio-pills"
+            role="group"
+            aria-label="Switch active document without reloading canvas"
+          >
+            {SHOWCASE_PAGES.map((page) => (
+              <button
+                key={page.id}
+                type="button"
+                onClick={() => handleSwitchPage(page.id)}
+                disabled={isBusy}
+                className={`eb-studio-pill${
+                  activeDocId === page.id ? " is-active" : ""
+                }`}
+              >
+                {page.title}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="eb-studio-group">
+          <div
+            className="eb-studio-pills"
+            role="group"
+            aria-label="Editor theme"
+          >
+            <button
+              type="button"
+              onClick={() => setTheme("studio")}
+              className={`eb-studio-pill${
+                theme === "studio" ? " is-active" : ""
+              }`}
+              title="Dot-grid Studio stage backdrop"
+            >
+              Studio Stage
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme("classic")}
+              className={`eb-studio-pill${
+                theme === "classic" ? " is-active" : ""
+              }`}
+              title="Classic Easyblocks grey stage"
+            >
+              Classic
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleResetPage}
+            disabled={isBusy}
+            className="eb-studio-btn"
+            title="Reset active document in IndexedDB & bump documentRevision"
+          >
+            <RotateCcw size={12} />
+            <span>Reset Revision</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleFlushSave}
+            disabled={isBusy}
+            className="eb-studio-btn"
+            title="Call window.editorWindowAPI.flushSave()"
+          >
+            <Save size={12} />
+            <span>Flush Save</span>
+          </button>
+        </div>
+
+        <div className="eb-studio-group">
+          <span
+            className="eb-studio-telemetry"
+            data-testid="iframe-load-counter"
+            title="Increments only when the #shopstory-canvas iframe actually reloads"
+          >
+            <Activity size={12} />
+            <span>Iframe loads: {iframeLoads}</span>
+          </span>
+
+          <span
+            className="eb-studio-telemetry"
+            data-testid="bridge-frame-counter"
+            title="Live updates delivered over window.__easyblocksCanvasBridge"
+          >
+            <Palette size={12} />
+            <span>Bridge frames: {bridgeFrames}</span>
+          </span>
+
+          <span className="eb-studio-status">
+            {isModified ? "Modified · " : "Clean · "}
+            {statusNote}
+          </span>
+
+          <Link
+            href={`/preview?doc=${encodeURIComponent(activeDocId)}`}
+            onClick={() => {
+              void (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
+            }}
+            className="eb-studio-btn is-primary"
+          >
+            <Eye size={13} />
+            <span>Preview</span>
+          </Link>
+        </div>
+      </div>
+
+      <div className="eb-studio-body">
+        {isLeftPanelOpen ? (
+          <aside
+            className="eb-left-drawer"
+            aria-label="Drag and drop components and page layers"
+          >
+            <div className="eb-left-tabs">
+              <button
+                type="button"
+                onClick={() => setLeftTab("components")}
+                className={`eb-left-tab${
+                  leftTab === "components" ? " is-active" : ""
+                }`}
+              >
+                <LayoutGrid size={13} />
+                <span>Components ({PALETTE_CATALOG.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftTab("layers")}
+                className={`eb-left-tab${
+                  leftTab === "layers" ? " is-active" : ""
+                }`}
+              >
+                <Layers size={13} />
+                <span>Layers ({sections.length})</span>
+              </button>
+            </div>
+
+            {leftTab === "components" ? (
+              <div className="eb-left-pane">
+                <div className="eb-palette-search">
+                  <Search size={13} />
+                  <input
+                    type="search"
+                    value={paletteQuery}
+                    onChange={(e) => setPaletteQuery(e.target.value)}
+                    placeholder="Filter sections to drag…"
+                    aria-label="Filter components"
+                  />
+                </div>
+
+                <div className="eb-palette-hint">
+                  <Sparkles size={12} />
+                  <span>
+                    Drag any section onto the canvas, click <strong>+</strong>,
+                    or drag cards & FAQs inside the iframe.
+                  </span>
+                </div>
+
+                <div className="eb-palette-scroll">
+                  {filteredCategories.map((group) => (
+                    <div key={group.category} className="eb-palette-group">
+                      <div className="eb-palette-group-title">
+                        {group.category}
+                      </div>
+                      <div className="eb-palette-cards">
+                        {group.items.map((item) => (
+                          <div
+                            key={item.id}
+                            draggable
+                            onDragStart={(e) => {
+                              setDraggingTemplate(item);
+                              setDropSlotIndex(sections.length);
+                              e.dataTransfer.effectAllowed = "copy";
+                              e.dataTransfer.setData("text/plain", item.id);
+                            }}
+                            onDragEnd={() => {
+                              setDraggingTemplate(null);
+                              setDropSlotIndex(null);
+                            }}
+                            className={`eb-palette-card${
+                              draggingTemplate?.id === item.id
+                                ? " is-dragging"
+                                : ""
+                            }`}
+                          >
+                            <div className="eb-palette-thumb-wrap">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={item.thumbnail}
+                                alt=""
+                                draggable={false}
+                                className="eb-palette-thumb"
+                              />
+                              <span
+                                className="eb-palette-grip"
+                                title="Drag onto canvas"
+                              >
+                                <GripVertical size={12} />
+                              </span>
+                            </div>
+                            <div className="eb-palette-meta">
+                              <div className="eb-palette-title-row">
+                                <strong>{item.label}</strong>
+                                {item.badge ? (
+                                  <span className="eb-palette-badge">
+                                    {item.badge}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p>{item.description}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => insertPaletteTemplate(item)}
+                              className="eb-palette-add"
+                              title={`Append ${item.label} to page`}
+                              aria-label={`Add ${item.label}`}
+                            >
+                              <Plus size={13} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="eb-left-footer">
+                  <button
+                    type="button"
+                    onClick={handleOpenPickerModal}
+                    className="eb-picker-modal-btn"
+                  >
+                    <LayoutGrid size={13} />
+                    <span>Open Native Section Picker Modal</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="eb-left-pane">
+                <div className="eb-palette-hint">
+                  <GripVertical size={12} />
+                  <span>
+                    Drag rows to reorder page sections cleanly, or click a layer
+                    to edit it in the right inspector.
+                  </span>
+                </div>
+
+                <div className="eb-palette-scroll">
+                  {sections.length === 0 ? (
+                    <div className="eb-layers-empty">
+                      No sections on this page yet. Switch to Components and
+                      drag one onto the canvas.
+                    </div>
+                  ) : (
+                    <div className="eb-layers-list">
+                      {sections.map((sec, idx) => {
+                        const isSelected = activeSectionIndex === idx;
+                        const nestedBadge = getNestedCountLabel(sec);
+                        return (
+                          <div
+                            key={sec._id || idx}
+                            draggable
+                            onDragStart={(e) => {
+                              setDraggingLayerIndex(idx);
+                              setDropLayerIndex(idx);
+                              e.dataTransfer.effectAllowed = "move";
+                              e.dataTransfer.setData("text/plain", String(idx));
+                            }}
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              if (dropLayerIndex !== idx) {
+                                setDropLayerIndex(idx);
+                              }
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              if (
+                                draggingLayerIndex !== null &&
+                                draggingLayerIndex !== idx
+                              ) {
+                                handleMoveSection(draggingLayerIndex, idx);
+                              }
+                              setDraggingLayerIndex(null);
+                              setDropLayerIndex(null);
+                            }}
+                            onDragEnd={() => {
+                              setDraggingLayerIndex(null);
+                              setDropLayerIndex(null);
+                            }}
+                            onClick={() => handleFocusSection(idx)}
+                            className={`eb-layer-row${
+                              isSelected ? " is-selected" : ""
+                            }${
+                              dropLayerIndex === idx ? " is-drop-target" : ""
+                            }`}
+                          >
+                            <GripVertical size={13} className="eb-layer-grip" />
+                            <div className="eb-layer-info">
+                              <span className="eb-layer-name">
+                                {idx + 1}. {getDefinitionLabel(sec._component)}
+                              </span>
+                              {nestedBadge ? (
+                                <span className="eb-layer-badge">
+                                  {nestedBadge}
+                                </span>
+                              ) : null}
+                            </div>
+
+                            <div
+                              className="eb-layer-actions"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => handleMoveSection(idx, idx - 1)}
+                                title="Move up"
+                                aria-label="Move section up"
+                              >
+                                <ArrowUp size={11} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === sections.length - 1}
+                                onClick={() => handleMoveSection(idx, idx + 1)}
+                                title="Move down"
+                                aria-label="Move section down"
+                              >
+                                <ArrowDown size={11} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicateSection(idx)}
+                                title="Duplicate"
+                                aria-label="Duplicate section"
+                              >
+                                <CopyPlus size={11} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSection(idx)}
+                                title="Remove"
+                                aria-label="Remove section"
+                              >
+                                <Trash2 size={11} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </aside>
+        ) : null}
+
+        <div className="eb-studio-mount" ref={mountRef}>
+          {ready ? (
+            <EasyblocksEditor
+              config={easyblocksConfig}
+              components={easyblocksComponents}
+              documentId={activeDocId}
+              documentRevision={documentRevision}
+              heightMode="container"
+              theme={theme}
+              canvasURL="/canvas"
+              readOnly={false}
+            />
+          ) : (
+            <div className="eb-studio-loading">
+              Seeding IndexedDB documents…
+            </div>
+          )}
+
+          {draggingTemplate ? (
+            <div
+              className="eb-canvas-drop-overlay"
+              aria-label="Canvas section drop zones"
+            >
+              <div className="eb-drop-banner">
+                Drop <strong>{draggingTemplate.label}</strong> into any slot
+                below:
+              </div>
+
+              <div className="eb-drop-slots">
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "copy";
+                    setDropSlotIndex(0);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    insertPaletteTemplate(draggingTemplate, 0);
+                    setDraggingTemplate(null);
+                    setDropSlotIndex(null);
+                  }}
+                  className={`eb-drop-slot${
+                    dropSlotIndex === 0 ? " is-over" : ""
+                  }`}
+                >
+                  <span>Drop at Top (Position 1)</span>
+                </div>
+
+                {sections.map((sec, idx) => {
+                  const insertAt = idx + 1;
+                  return (
+                    <div
+                      key={sec._id || idx}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "copy";
+                        setDropSlotIndex(insertAt);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        insertPaletteTemplate(draggingTemplate, insertAt);
+                        setDraggingTemplate(null);
+                        setDropSlotIndex(null);
+                      }}
+                      className={`eb-drop-slot${
+                        dropSlotIndex === insertAt ? " is-over" : ""
+                      }`}
+                    >
+                      <span>
+                        {idx === sections.length - 1
+                          ? `Drop at Bottom (Position ${insertAt + 1})`
+                          : `Insert after ${idx + 1}. ${getDefinitionLabel(
+                              sec._component
+                            )}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
