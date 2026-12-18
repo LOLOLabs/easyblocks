@@ -23,6 +23,21 @@ const PACKAGES = [
     tarball: "lololabs-easyblocks-editor-1.0.0.tgz",
     expectedCoreDep: "^1.0.0",
   },
+  {
+    name: "@lololabs/easyblocks-design-system",
+    tarball: "lololabs-easyblocks-design-system-1.0.0.tgz",
+    expectedCoreDep: null,
+  },
+  {
+    name: "@lololabs/easyblocks-utils",
+    tarball: "lololabs-easyblocks-utils-1.0.0.tgz",
+    expectedCoreDep: null,
+  },
+  {
+    name: "@lololabs/easyblocks-reduce-css-calc",
+    tarball: "lololabs-easyblocks-reduce-css-calc-1.0.0.tgz",
+    expectedCoreDep: null,
+  },
 ];
 
 fs.rmSync(outDir, { recursive: true, force: true });

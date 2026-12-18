@@ -3,7 +3,7 @@ import {
   responsiveValueForceGet,
 } from "@lololabs/easyblocks-core";
 import { InternalField } from "@lololabs/easyblocks-core/_internals";
-import { dotNotationGet, toArray } from "@easyblocks/utils";
+import { dotNotationGet, toArray } from "@lololabs/easyblocks-utils";
 import { EditorContextType } from "../../../../EditorContext";
 import { Form } from "../../../../form";
 

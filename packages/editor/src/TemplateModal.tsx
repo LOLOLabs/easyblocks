@@ -10,7 +10,7 @@ import {
   Input,
   Modal,
   useToaster,
-} from "@easyblocks/design-system";
+} from "@lololabs/easyblocks-design-system";
 import { useEditorContext } from "./EditorContext";
 import { Backend } from "@lololabs/easyblocks-core";
 

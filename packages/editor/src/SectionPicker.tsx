@@ -4,7 +4,7 @@ import {
   Colors,
   Fonts,
   Modal,
-} from "@easyblocks/design-system";
+} from "@lololabs/easyblocks-design-system";
 import React, { useRef } from "react";
 import styled from "styled-components";
 import { EditorContextType, useEditorContext } from "./EditorContext";

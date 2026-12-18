@@ -3,7 +3,7 @@ import {
   NoCodeComponentDefinition,
 } from "@lololabs/easyblocks-core";
 import * as internals from "@lololabs/easyblocks-core/_internals";
-import { uniqueId } from "@easyblocks/utils";
+import { uniqueId } from "@lololabs/easyblocks-utils";
 import { Form } from "../form";
 import { insertCommand } from "./insert";
 import * as reconcile from "./reconcile";

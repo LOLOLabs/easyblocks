@@ -1,17 +1,32 @@
 {
-  "name": "@easyblocks/reduce-css-calc",
-  "version": "1.0.10",
-  "private": true,
-  "description": "Reduce CSS calc() function to the maximum",
+  "name": "@lololabs/easyblocks-reduce-css-calc",
+  "version": "1.0.0",
+  "description": "Reduce CSS calc() expressions cleanly for LOLOLabs Easyblocks SDK responsive tokens",
   "keywords": [
+    "easyblocks",
+    "lololabs",
     "css",
     "calculation",
     "calc"
   ],
-  "main": "src/index.js",
-  "types": "index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./dist/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "files": [
-    "dist"
+    "dist/",
+    "!dist/__tests__",
+    "index.d.ts",
+    "package.json",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "prepublish": "npm run build && del-cli dist/__tests__",
@@ -20,7 +35,15 @@
   },
   "author": "Maxime Thirouin",
   "license": "MIT",
-  "repository": "https://github.com/MoOx/reduce-css-calc.git",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LOLOLabs/easyblocks.git",
+    "directory": "packages/reduce-css-calc"
+  },
+  "homepage": "https://github.com/LOLOLabs/easyblocks#readme",
+  "bugs": {
+    "url": "https://github.com/LOLOLabs/easyblocks/issues"
+  },
   "devDependencies": {
     "@babel/cli": "^7.20.7",
     "@babel/core": "^7.20.12",

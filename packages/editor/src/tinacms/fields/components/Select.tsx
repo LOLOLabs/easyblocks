@@ -1,5 +1,9 @@
 import { InternalField } from "@lololabs/easyblocks-core/_internals";
-import { Select, SelectItem, SelectSeparator } from "@easyblocks/design-system";
+import {
+  Select,
+  SelectItem,
+  SelectSeparator,
+} from "@lololabs/easyblocks-design-system";
 import React from "react";
 import { FieldMixedValue } from "../../../types";
 import { FieldRenderProps } from "../../form-builder";

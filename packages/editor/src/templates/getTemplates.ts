@@ -11,7 +11,7 @@ import {
   findComponentDefinitionById,
   normalize,
 } from "@lololabs/easyblocks-core/_internals";
-import { uniqueId } from "@easyblocks/utils";
+import { uniqueId } from "@lololabs/easyblocks-utils";
 import { EditorContextType } from "../EditorContext";
 import { configMap } from "../utils/config/configMap";
 

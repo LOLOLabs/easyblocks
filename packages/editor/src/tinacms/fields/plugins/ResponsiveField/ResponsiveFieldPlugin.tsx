@@ -1,6 +1,6 @@
 import { responsiveValueForceGet } from "@lololabs/easyblocks-core";
-import { Colors, Fonts, Icons } from "@easyblocks/design-system";
-import { dotNotationGet, toArray } from "@easyblocks/utils";
+import { Colors, Fonts, Icons } from "@lololabs/easyblocks-design-system";
+import { dotNotationGet, toArray } from "@lololabs/easyblocks-utils";
 import React from "react";
 import styled from "styled-components";
 import { useConfigAfterAuto } from "../../../../ConfigAfterAutoContext";

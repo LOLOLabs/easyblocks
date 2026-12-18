@@ -9,7 +9,7 @@ import {
   GlobalModalStyles,
   Toaster,
   TooltipProvider,
-} from "@easyblocks/design-system";
+} from "@lololabs/easyblocks-design-system";
 import isPropValid from "@emotion/is-prop-valid";
 import React, { ComponentType, useMemo, memo } from "react";
 import { ShouldForwardProp, StyleSheetManager } from "styled-components";

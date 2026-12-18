@@ -1,4 +1,4 @@
-import { uniqueId } from "@easyblocks/utils";
+import { uniqueId } from "@lololabs/easyblocks-utils";
 import { getDefaultLocale } from "../../../locales";
 import { EditorContextType } from "../../types";
 

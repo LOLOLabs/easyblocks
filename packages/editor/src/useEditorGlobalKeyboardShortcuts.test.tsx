@@ -1,5 +1,5 @@
 import { NoCodeComponentEntry } from "@lololabs/easyblocks-core";
-import { dotNotationSet } from "@easyblocks/utils";
+import { dotNotationSet } from "@lololabs/easyblocks-utils";
 import { createEvent, fireEvent, render } from "@testing-library/react";
 import React from "react";
 import { Form } from "./form";
@@ -503,6 +503,47 @@ describe("paste", () => {
 
       expect(getData).toHaveBeenCalledWith("text/x-shopstory");
       expect(editorContext.actions.pasteItems).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe("Properties sidebar and interactive controls guard", () => {
+  test.each(["Delete", "Backspace", "ArrowUp", "ArrowDown"])(
+    "does not invoke block actions when %s is pressed on sidebar controls",
+    (key) => {
+      const { editorContext } = renderTestComponent({
+        focussedField: ["sections.0"],
+      });
+
+      const combobox = document.createElement("button");
+      combobox.setAttribute("role", "combobox");
+
+      const radio = document.createElement("button");
+      radio.setAttribute("role", "radio");
+
+      const option = document.createElement("div");
+      option.setAttribute("role", "option");
+
+      const sidebarRoot = document.createElement("div");
+      sidebarRoot.id = "sidebar-panels-root";
+      const nestedSpan = document.createElement("span");
+      sidebarRoot.appendChild(nestedSpan);
+
+      document.body.append(combobox, radio, option, sidebarRoot);
+
+      try {
+        for (const el of [combobox, radio, option, nestedSpan]) {
+          fireEvent.keyDown(el, { key });
+        }
+
+        expect(editorContext.actions.removeItems).not.toHaveBeenCalled();
+        expect(editorContext.actions.moveItems).not.toHaveBeenCalled();
+      } finally {
+        combobox.remove();
+        radio.remove();
+        option.remove();
+        sidebarRoot.remove();
+      }
     }
   );
 });

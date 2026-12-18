@@ -1,5 +1,5 @@
 import { NoCodeComponentEntry } from "@lololabs/easyblocks-core";
-import { deepCompare } from "@easyblocks/utils";
+import { deepCompare } from "@lololabs/easyblocks-utils";
 
 const HISTORY_SIZE = 50;
 

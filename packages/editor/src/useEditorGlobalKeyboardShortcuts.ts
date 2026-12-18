@@ -2,7 +2,10 @@ import {
   EditorContextType,
   duplicateConfig,
 } from "@lololabs/easyblocks-core/_internals";
-import { dotNotationGet, preOrderPathComparator } from "@easyblocks/utils";
+import {
+  dotNotationGet,
+  preOrderPathComparator,
+} from "@lololabs/easyblocks-utils";
 import { useEffect } from "react";
 
 const GLOBAL_SHORTCUTS_KEYS = [
@@ -118,12 +121,54 @@ function useEditorGlobalKeyboardShortcuts(editorContext: EditorContextType) {
   });
 }
 
+const INTERACTIVE_ROLES = new Set([
+  "textbox",
+  "combobox",
+  "listbox",
+  "option",
+  "radio",
+  "radiogroup",
+  "slider",
+  "spinbutton",
+  "switch",
+  "menuitem",
+]);
+
 function isTargetInputElement(target: EventTarget | null): boolean {
-  return (
-    isTargetHtmlElement(target) &&
-    (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-      (target.tagName === "DIV" && target.getAttribute("role") === "textbox"))
-  );
+  if (!isTargetHtmlElement(target)) {
+    return false;
+  }
+
+  if (
+    ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "SUMMARY"].includes(
+      target.tagName
+    )
+  ) {
+    return true;
+  }
+
+  if (target.isContentEditable === true) {
+    return true;
+  }
+
+  const role =
+    typeof target.getAttribute === "function"
+      ? target.getAttribute("role")
+      : null;
+  if (role && INTERACTIVE_ROLES.has(role)) {
+    return true;
+  }
+
+  if (
+    typeof target.closest === "function" &&
+    target.closest(
+      "#sidebar-panels-root, [data-radix-popper-content-wrapper], [role='listbox'], [role='dialog']"
+    )
+  ) {
+    return true;
+  }
+
+  return false;
 }
 
 function isTargetHtmlElement(

@@ -7,7 +7,7 @@ import {
   InternalField,
   stripRichTextPartSelection,
 } from "@lololabs/easyblocks-core/_internals";
-import { dotNotationGet } from "@easyblocks/utils";
+import { dotNotationGet } from "@lololabs/easyblocks-utils";
 import type { EditorContextType } from "./EditorContext";
 import { pathToCompiledPath } from "./pathToCompiledPath";
 

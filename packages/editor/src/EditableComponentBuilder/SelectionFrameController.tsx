@@ -3,7 +3,7 @@ import {
   selectionFramePositionChanged,
   useEasyblocksCanvasContext,
 } from "@lololabs/easyblocks-core/_internals";
-import { Colors } from "@easyblocks/design-system";
+import { Colors } from "@lololabs/easyblocks-design-system";
 import React, { MouseEvent, ReactNode, useEffect, useState } from "react";
 
 type SelectionFrameControllerProps = {

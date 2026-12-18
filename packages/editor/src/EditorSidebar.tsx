@@ -1,7 +1,7 @@
 import React, { useMemo, memo } from "react";
 import { CompiledComponentConfig } from "@lololabs/easyblocks-core";
-import { Fonts } from "@easyblocks/design-system";
-import { dotNotationGet } from "@easyblocks/utils";
+import { Fonts } from "@lololabs/easyblocks-design-system";
+import { dotNotationGet } from "@lololabs/easyblocks-utils";
 import styled from "styled-components";
 
 import { buildTinaFields } from "./buildTinaFields";

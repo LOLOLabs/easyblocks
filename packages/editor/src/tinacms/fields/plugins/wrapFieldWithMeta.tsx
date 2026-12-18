@@ -21,8 +21,8 @@ import {
   Select,
   SelectItem,
   Typography,
-} from "@easyblocks/design-system";
-import { dotNotationGet, toArray, uniqueId } from "@easyblocks/utils";
+} from "@lololabs/easyblocks-design-system";
+import { dotNotationGet, toArray, uniqueId } from "@lololabs/easyblocks-utils";
 import React, { ReactNode, useState } from "react";
 import styled, { css } from "styled-components";
 import { useConfigAfterAuto } from "../../../ConfigAfterAutoContext";
@@ -397,7 +397,7 @@ const FieldWrapper = styled.div<FieldWrapperProps>`
       flex-grow: 1;
     `}
   position: relative;
-  padding: 6px 16px;
+  padding: 4px 16px;
 `;
 
 const FieldLabelWrapper = styled.div<{ isFullWidth: boolean }>`
@@ -407,7 +407,7 @@ const FieldLabelWrapper = styled.div<{ isFullWidth: boolean }>`
   flex-direction: row;
   align-items: center;
   ${({ isFullWidth }) => isFullWidth && { width: "100%" }}
-  min-height: 30px;
+  min-height: 28px;
   overflow: hidden;
 `;
 
@@ -418,10 +418,7 @@ type FieldLabelProps = {
 const FieldLabel = styled.label<FieldLabelProps>`
   all: unset;
   ${Fonts.body};
-  font-size: 12px;
-  font-weight: 500;
-  color: ${({ isError }) =>
-    isError ? "red" : "var(--eb-text-secondary, #475569)"};
+  color: ${({ isError }) => (isError ? "red" : "#000")};
   text-overflow: ellipsis;
   overflow: hidden;
   cursor: default;
@@ -466,5 +463,5 @@ const FieldInputWrapper = styled.div<FieldInputWrapper>`
       : css`
           width: 100%;
         `};
-  min-height: 32px;
+  min-height: 28px;
 `;

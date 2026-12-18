@@ -1,3 +1,19 @@
+# @lololabs/easyblocks-reduce-css-calc
+
+Scoped LOLOLabs Easyblocks distribution of `reduce-css-calc` (with viewport `vw` and `percent` mapping support for responsive design tokens).
+
+```bash
+pnpm add @lololabs/easyblocks-reduce-css-calc
+```
+
+```ts
+import { reduceCSSCalc } from "@lololabs/easyblocks-reduce-css-calc";
+
+reduceCSSCalc("calc(100vw - 64px)", 3, { vw: 1280 }); // "1216px"
+```
+
+---
+
 # reduce-css-calc
 
 [![Build Status](https://travis-ci.org/MoOx/reduce-css-calc.svg)](https://travis-ci.org/MoOx/reduce-css-calc)

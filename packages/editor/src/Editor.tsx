@@ -50,8 +50,13 @@ import {
   parsePath,
   traverseComponents,
 } from "@lololabs/easyblocks-core/_internals";
-import { Colors, Fonts, useToaster } from "@easyblocks/design-system";
-import { dotNotationGet, uniqueId, useForceRerender } from "@easyblocks/utils";
+import { Colors, Fonts, useToaster } from "@lololabs/easyblocks-design-system";
+import {
+  deepClone,
+  dotNotationGet,
+  uniqueId,
+  useForceRerender,
+} from "@lololabs/easyblocks-utils";
 import throttle from "lodash.throttle";
 import React, {
   ComponentType,
@@ -117,10 +122,9 @@ const SidebarAndContentContainer = styled.div<{ height: "100vh" | "100%" }>`
 `;
 
 const SidebarContainer = styled.div`
-  flex: 0 0 var(--eb-sidebar-width, 316px);
-  background: var(--eb-surface, ${Colors.white});
-  border-left: 1px solid var(--eb-border, #e2e8f0);
-  box-shadow: -2px 0 14px rgba(15, 23, 42, 0.04);
+  flex: 0 0 240px;
+  background: ${Colors.white};
+  border-left: 1px solid ${Colors.black100};
   box-sizing: border-box;
 
   > * {
@@ -128,20 +132,6 @@ const SidebarContainer = styled.div`
   }
 
   overflow-y: auto;
-
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
-    border-radius: 9999px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-    border-left: none;
-  }
 `;
 
 const DataSaverRoot = styled.div`
@@ -243,7 +233,7 @@ function EditorBackendInitializer(props: EditorProps) {
           }
 
           setError(undefined);
-          setDocument(nextDoc);
+          setDocument(deepClone(nextDoc));
         } else {
           if (cancelled) return;
           setError(undefined);
@@ -735,22 +725,13 @@ const EditorContent = memo(
       const documentPrefix = initialDocument?.id
         ? `-${initialDocument.id}`
         : "";
-      const versionSuffix =
-        initialDocument?.version !== undefined
-          ? `-v${initialDocument.version}`
-          : "";
       const revisionSuffix =
         props.documentRevision !== undefined
           ? `-r${props.documentRevision}`
           : "";
 
-      return `easyblocks-editor-${initialEntry._id}${documentPrefix}${versionSuffix}${revisionSuffix}`;
-    }, [
-      initialEntry._id,
-      initialDocument?.id,
-      initialDocument?.version,
-      props.documentRevision,
-    ]);
+      return `easyblocks-editor-${initialEntry._id}${documentPrefix}${revisionSuffix}`;
+    }, [initialEntry._id, initialDocument?.id, props.documentRevision]);
 
     const [editableData, form] = useForm({
       id: formId,
@@ -1270,11 +1251,15 @@ const EditorContent = memo(
       shopstoryCanvasIframe.current = iframe;
       return () => {
         if (iframe) {
-          try {
-            iframe.src = "about:blank";
-          } catch {
-            // Ignore teardown errors
-          }
+          queueMicrotask(() => {
+            if (!iframe.isConnected) {
+              try {
+                iframe.src = "about:blank";
+              } catch {
+                // Ignore teardown errors
+              }
+            }
+          });
         }
         shopstoryCanvasIframe.current = null;
       };
@@ -1443,13 +1428,7 @@ const EditorContent = memo(
       <div
         id="shopstory-app"
         data-easyblocks-theme={theme}
-        style={{
-          height: appHeight,
-          overflow: "hidden",
-          contain: "layout style",
-          fontFamily:
-            'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        }}
+        style={{ height: appHeight, overflow: "hidden" }}
       >
         {isDataSaverOverlayOpen && (
           <DataSaverRoot>

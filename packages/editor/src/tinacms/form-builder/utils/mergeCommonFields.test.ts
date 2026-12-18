@@ -1,5 +1,5 @@
 import { AnyField } from "@lololabs/easyblocks-core";
-import { last } from "@easyblocks/utils";
+import { last } from "@lololabs/easyblocks-utils";
 import type { MergeCommonFieldsParameters } from "./mergeCommonFields";
 import { mergeCommonFields } from "./mergeCommonFields";
 

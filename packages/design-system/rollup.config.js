@@ -10,14 +10,11 @@ import {
   isProduction,
 } from "@easyblocks/build-tools";
 import visualizer from "rollup-plugin-visualizer";
-import preserveDirectives from "rollup-plugin-preserve-directives";
 import packageJson from "./package.json";
 
 const extensions = [".js", ".jsx", ".ts", ".tsx"];
 
 function getPlugins(format) {
-  const preserveDirectivesPlugin = preserveDirectives();
-
   /**
    * @type import('rollup').RollupOptions['plugins']
    */
@@ -43,12 +40,6 @@ function getPlugins(format) {
     commonjs(),
 
     json(),
-
-    {
-      ...preserveDirectivesPlugin,
-      // @ts-expect-error preserveDirectivesPlugin is incompatible by default with our version or rollup
-      renderChunk: preserveDirectivesPlugin.renderChunk.handler,
-    },
   ];
 
   if (isProduction) {
@@ -73,9 +64,9 @@ const baseConfig = {
     ...Object.keys(packageJson.dependencies),
     /@babel\/runtime/,
     /lodash/,
+    /react-dom/,
   ],
   onwarn: (warning, warn) => {
-    // We're using eval on purpose, so let's ignore this warning.
     if (warning.code === "EVAL") {
       return;
     }
@@ -100,8 +91,7 @@ const configEs = {
   output: {
     format: "es",
     dir: "./dist/es",
-    preserveModules: true,
-    preserveModulesRoot: "src",
+    banner: `"use client";`,
   },
   plugins: getPlugins("es"),
 };
@@ -114,8 +104,8 @@ const configCjs = {
   output: {
     format: "cjs",
     dir: "./dist/cjs",
-    preserveModules: true,
-    preserveModulesRoot: "src",
+    banner: `"use client";`,
+    entryFileNames: "[name].cjs",
     exports: "auto",
   },
   plugins: getPlugins("cjs"),

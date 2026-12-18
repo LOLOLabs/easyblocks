@@ -9,7 +9,7 @@ import {
   duplicateConfig,
   findComponentDefinition,
 } from "@lololabs/easyblocks-core/_internals";
-import { includesAny } from "@easyblocks/utils";
+import { includesAny } from "@lololabs/easyblocks-utils";
 import { Form } from "../form";
 import { normalizeToStringArray } from "../normalizeToStringArray";
 import { reconcile } from "./reconcile";

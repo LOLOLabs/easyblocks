@@ -47,9 +47,9 @@ const ToggleWrap = styled.div`
 
 const ToggleElement = styled.div<{ hasToggleLabels?: boolean }>`
   position: relative;
-  width: 36px;
-  height: 20px;
-  padding: 0;
+  width: 32px;
+  height: 18px;
+  padding: 1px;
 `;
 
 const ToggleLabel = styled.label<{
@@ -60,32 +60,30 @@ const ToggleLabel = styled.label<{
   padding: 0;
   opacity: ${(props) => (props.disabled ? "0.4" : "1")};
   outline: none;
-  width: 36px;
-  height: 20px;
-  display: block;
+  width: 30px;
+  height: 16px;
   pointer-events: ${(props) => (props.disabled ? "none" : "inherit")};
 `;
 
 const ToggleSwitch = styled.div<{ checked: boolean; disabled: boolean }>`
   position: relative;
-  width: 36px;
-  height: 20px;
-  border-radius: 9999px;
-  background-color: ${(p) =>
-    p.checked && !p.disabled ? "var(--eb-accent, #2563eb)" : "#cbd5e1"};
-  box-shadow: none;
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+  background-color: white;
+  box-shadow: 0 0 0 1px
+    ${(p) => (!p.checked || p.disabled ? Colors.black40 : "black")};
 
-  transition: background-color 150ms ease;
+  transition: all 0.1s;
   pointer-events: none;
   span {
     position: absolute;
-    border-radius: 9999px;
+    border-radius: 8px;
     left: 2px;
     top: 50%;
-    width: 16px;
-    height: 16px;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    width: 10px;
+    height: 10px;
+    background: ${(p) => (!p.checked || p.disabled ? Colors.black40 : "black")};
     transform: translate3d(${(p) => (p.checked ? "16px" : "0")}, -50%, 0);
     transition: transform 150ms ease-out, opacity 0.1s;
   }
@@ -95,10 +93,33 @@ const ToggleInput = styled.input`
   position: absolute;
   left: 0;
   top: 0;
-  width: 36px;
-  height: 20px;
+  width: 30px;
+  height: 16px;
   opacity: 0;
   margin: 0;
   cursor: ${(props) => (props.disabled ? "not-allowed" : "pointer")};
   pointer-events: auto;
+
+  /*
+  &:focus {
+    + ${ToggleLabel} ${ToggleSwitch} {
+      box-shadow: 0 0 0 2px ${Colors.blue50};
+    }
+  }
+  */
+
+  ${(p) =>
+    p.disabled
+      ? ""
+      : `
+  &:hover {
+    + ${ToggleLabel} ${ToggleSwitch} {
+      box-shadow: 0 0 0 1px black;
+    }
+    
+    + ${ToggleLabel} ${ToggleSwitch} span {
+      background-color: black;
+    }
+  }
+  `}
 `;

@@ -6,7 +6,7 @@ import {
   findComponentDefinitionById,
   parsePath,
 } from "@lololabs/easyblocks-core/_internals";
-import { dotNotationGet } from "@easyblocks/utils";
+import { dotNotationGet } from "@lololabs/easyblocks-utils";
 import { Form } from "../form";
 import { insertCommand } from "./insert";
 

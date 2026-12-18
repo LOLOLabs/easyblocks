@@ -29,18 +29,9 @@ const StyledButton = styled.button<ToggleButtonProps>`
   border: none;
   ${getControlPadding()}
   ${(p) => (p.hideLabel ? "padding-right: 0;" : "")}
-
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: ${(p) =>
-    p.selected ? "var(--eb-text, #0f172a)" : "var(--eb-text-muted, #64748b)"};
-  background-color: ${(p) =>
-    p.selected ? "var(--eb-surface, #ffffff)" : "transparent"};
-  box-shadow: ${(p) =>
-    p.selected ? "0 1px 2px rgba(15, 23, 42, 0.08)" : "none"};
-  transition: background-color 120ms ease, color 120ms ease,
-    box-shadow 120ms ease;
+  
+  border-radius: 2px;
+  background-color: ${(p) => (p.selected ? Colors.black10 : "transparent")};
 `;
 
 export const ToggleButton = (
@@ -54,7 +45,6 @@ export const ToggleButton = (
     <ControlContainer {...props} iconBlack={true} iconOnly={props.hideLabel}>
       <StyledButton
         {...restProps}
-        data-selected={props.selected ? "true" : "false"}
         aria-label={props.children}
         onClick={() => {
           props.onChange?.(!props.selected);
@@ -75,25 +65,8 @@ export type SelectInlineProps = {
 const SelectInlineRoot = styled.div`
   display: flex;
   flex-direction: row;
-  gap: 2px;
+  gap: 4px;
   flex-wrap: nowrap;
-  background-color: var(--eb-surface-hover, #f1f5f9);
-  padding: 3px;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--eb-border, #e2e8f0);
-
-  & > div {
-    height: 26px;
-    background-color: transparent;
-    box-shadow: none;
-    border-radius: 6px;
-  }
-
-  & > div:hover,
-  & > div:focus-within {
-    background-color: transparent;
-    box-shadow: none;
-  }
 `;
 
 export const SelectInline: React.FC<SelectInlineProps> = (props) => {

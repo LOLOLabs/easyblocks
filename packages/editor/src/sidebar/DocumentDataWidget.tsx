@@ -4,8 +4,8 @@ import {
   type ExternalDataCompoundResourceResolvedResult,
 } from "@lololabs/easyblocks-core";
 import { findComponentDefinitionById } from "@lololabs/easyblocks-core/_internals";
-import { Typography } from "@easyblocks/design-system";
-import { assertDefined, dotNotationGet } from "@easyblocks/utils";
+import { Typography } from "@lololabs/easyblocks-design-system";
+import { assertDefined, dotNotationGet } from "@lololabs/easyblocks-utils";
 import React from "react";
 import {
   CompoundResourceValueSelect,

@@ -1,4 +1,4 @@
-import { range } from "@easyblocks/utils";
+import { range } from "@lololabs/easyblocks-utils";
 import {
   Color,
   ExternalReference,

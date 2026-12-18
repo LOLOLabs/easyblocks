@@ -1,4 +1,4 @@
-import { cleanString } from "@easyblocks/utils";
+import { cleanString } from "@lololabs/easyblocks-utils";
 import lodash from "lodash";
 const { debounce } = lodash;
 import React from "react";
@@ -50,17 +50,30 @@ export function useTextValue(
     }
   }
 
-  const onChangeDebounced = React.useCallback(
-    debounce((newValue: string) => {
-      // If normalization is on, we shouldn't save on change
-      if (normalize) {
-        return;
-      }
+  const saveNewValueRef = React.useRef(saveNewValue);
+  saveNewValueRef.current = saveNewValue;
 
-      saveNewValue(newValue);
-    }, 500),
-    [isExternal]
+  const normalizeRef = React.useRef(normalize);
+  normalizeRef.current = normalize;
+
+  const onChangeDebounced = React.useMemo(
+    () =>
+      debounce((newValue: string) => {
+        // If normalization is on, we shouldn't save on change
+        if (normalizeRef.current) {
+          return;
+        }
+
+        saveNewValueRef.current(newValue);
+      }, 500),
+    []
   );
+
+  React.useEffect(() => {
+    return () => {
+      onChangeDebounced.cancel();
+    };
+  }, [onChangeDebounced]);
 
   function handleBlur() {
     onChangeDebounced.cancel();

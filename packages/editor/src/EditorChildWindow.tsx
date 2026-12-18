@@ -14,7 +14,7 @@ import {
   itemMoved,
   useEasyblocksCanvasContext,
 } from "@lololabs/easyblocks-core/_internals";
-import { useForceRerender } from "@easyblocks/utils";
+import { useForceRerender } from "@lololabs/easyblocks-utils";
 import React, { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { CanvasRoot } from "./CanvasRoot/CanvasRoot";

@@ -1,20 +1,69 @@
 {
-  "name": "@easyblocks/utils",
-  "version": "1.0.10",
-  "private": true,
-  "main": "src/index.ts",
+  "name": "@lololabs/easyblocks-utils",
+  "version": "1.0.0",
+  "description": "Shared object, array, path, deep cloning, deep equality, and React utility helpers for LOLOLabs Easyblocks SDK",
+  "author": "LOLOLabs",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "easyblocks",
+    "lololabs",
+    "utils",
+    "deep-compare",
+    "dot-notation"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LOLOLabs/easyblocks.git",
+    "directory": "packages/utils"
+  },
+  "homepage": "https://github.com/LOLOLabs/easyblocks#readme",
+  "bugs": {
+    "url": "https://github.com/LOLOLabs/easyblocks/issues"
+  },
+  "type": "module",
+  "main": "./dist/cjs/index.cjs",
+  "module": "./dist/es/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/es/index.js",
+      "require": "./dist/cjs/index.cjs"
+    }
+  },
   "sideEffects": false,
   "scripts": {
+    "dev": "concurrently -n bundle,emit-declarations 'npm run bundle:watch' 'npm run emit-declarations:watch'",
+    "build": "rollup -c rollup.config.js && tsc && node ../build-tools/src/fix-dts-specifiers.cjs ./dist/types",
+    "bundle": "rollup -c rollup.config.js",
+    "bundle:watch": "rollup -c rollup.config.js --watch",
+    "emit-declarations": "tsc && node ../build-tools/src/fix-dts-specifiers.cjs ./dist/types",
+    "emit-declarations:watch": "tsc --watch --preserveWatchOutput",
     "test": "jest",
-    "check": "tsc && eslint --quiet src/"
-  },
-  "dependencies": {
-    "react": "^18.2.0"
+    "check": "tsc --noEmit --emitDeclarationOnly false && eslint --quiet src/"
   },
   "devDependencies": {
+    "@easyblocks/build-tools": "workspace:*",
     "@jest/types": "^26.6.2",
     "@types/jest": "^26.0.20",
     "@types/react": "^18.2.20",
     "jest": "^26.6.3"
-  }
+  },
+  "peerDependencies": {
+    "react": "^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "files": [
+    "dist/",
+    "package.json",
+    "README.md",
+    "LICENSE.md"
+  ]
 }

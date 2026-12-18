@@ -1,7 +1,7 @@
 import { createEditor, Editor } from "slate";
 import { withReact } from "slate-react";
 import { withEasyblocks } from "../withEasyblocks";
-import { deepClone } from "@easyblocks/utils";
+import { deepClone } from "@lololabs/easyblocks-utils";
 
 // Slate's transforms methods mutates given editor instance.
 // By creating temporary editor instance we can apply all transformations without

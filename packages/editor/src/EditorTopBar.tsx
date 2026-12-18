@@ -11,7 +11,7 @@ import {
   TooltipContent,
   TooltipTrigger,
   Typography,
-} from "@easyblocks/design-system";
+} from "@lololabs/easyblocks-design-system";
 import React, { ReactNode, useRef, useCallback, memo } from "react";
 import styled from "styled-components";
 import { useOnClickNTimes } from "./useOnClickNTimes";

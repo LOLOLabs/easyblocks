@@ -6,8 +6,8 @@ import {
   useEasyblocksCanvasContext,
   useEasyblocksMetadata,
 } from "@lololabs/easyblocks-core/_internals";
-import { Colors, Fonts } from "@easyblocks/design-system";
-import { toArray } from "@easyblocks/utils";
+import { Colors, Fonts } from "@lololabs/easyblocks-design-system";
+import { toArray } from "@lololabs/easyblocks-utils";
 import React from "react";
 
 type PlaceholderProps = {

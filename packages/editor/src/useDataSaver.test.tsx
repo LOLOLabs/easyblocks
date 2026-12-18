@@ -1,6 +1,322 @@
-// Those tests are temporarily disabled after we've introduced so many changes that they need to be rewritten from scratch (and end up 10x simpler)
-test("idle", () => {
-  expect(true).toBe(true);
+import { Document, NoCodeComponentEntry } from "@lololabs/easyblocks-core";
+import { deepClone } from "@lololabs/easyblocks-utils";
+import { act, renderHook } from "@testing-library/react";
+import { EditorContextType } from "./EditorContext";
+import { useDataSaver } from "./useDataSaver";
+import { testEditorContext } from "./utils/tests";
+
+function createTestContext(initialValues: NoCodeComponentEntry) {
+  let remoteDoc: Document = {
+    id: "doc_1",
+    version: 1,
+    entry: deepClone(initialValues),
+  };
+
+  const getMock = jest.fn(async () => deepClone(remoteDoc));
+  const updateMock = jest.fn(async (payload: Omit<Document, "type">) => {
+    remoteDoc = {
+      id: payload.id,
+      version: payload.version + 1,
+      entry: deepClone(payload.entry),
+    };
+    return deepClone(remoteDoc);
+  });
+
+  const runChangeMock = jest.fn((cb: () => string[] | undefined | void) => {
+    cb();
+  });
+
+  const form: any = {
+    values: deepClone(initialValues),
+    change: jest.fn((path: string, value: any) => {
+      if (path === "") {
+        form.values = value;
+      }
+    }),
+  };
+
+  const editorContext: EditorContextType = {
+    ...testEditorContext,
+    readOnly: false,
+    disableCustomTemplates: false,
+    disableShortcuts: false,
+    form,
+    actions: {
+      ...testEditorContext.actions,
+      runChange: runChangeMock,
+    },
+    save: jest.fn(async () => {}),
+    backend: {
+      documents: {
+        get: getMock,
+        create: jest.fn(),
+        update: updateMock,
+      },
+      templates: {
+        get: jest.fn(),
+        getAll: jest.fn(async () => []),
+        create: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+      },
+    },
+  };
+
+  return {
+    initialDocument: {
+      id: "doc_1",
+      version: 1,
+      entry: deepClone(initialValues),
+    } satisfies Document,
+    editorContext,
+    getMock,
+    updateMock,
+    runChangeMock,
+    setFormValues: (nextValues: NoCodeComponentEntry) => {
+      form.values = nextValues;
+    },
+  };
+}
+
+describe("useDataSaver", () => {
+  test("saves updates without mutating initialDocument.version or initialDocument.entry", async () => {
+    const initialEntry: NoCodeComponentEntry = {
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "First",
+    };
+    const {
+      initialDocument,
+      editorContext,
+      updateMock,
+      runChangeMock,
+      setFormValues,
+    } = createTestContext(initialEntry);
+
+    const { result } = renderHook(() =>
+      useDataSaver(initialDocument, editorContext)
+    );
+
+    setFormValues({
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "Second",
+    });
+
+    await act(async () => {
+      await result.current.flushSave();
+    });
+
+    expect(updateMock).toHaveBeenCalledTimes(1);
+    expect(updateMock).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ id: "doc_1", version: 1 })
+    );
+    expect(initialDocument.version).toBe(1);
+    expect(initialDocument.entry.label).toBe("First");
+    expect(runChangeMock).not.toHaveBeenCalled();
+  });
+
+  test("subsequent saves advance versions cleanly without triggering false remote-conflict resets", async () => {
+    const initialEntry: NoCodeComponentEntry = {
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "First",
+    };
+    const {
+      initialDocument,
+      editorContext,
+      updateMock,
+      runChangeMock,
+      setFormValues,
+    } = createTestContext(initialEntry);
+
+    const { result } = renderHook(() =>
+      useDataSaver(initialDocument, editorContext)
+    );
+
+    setFormValues({
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "Second",
+    });
+    await act(async () => {
+      await result.current.flushSave();
+    });
+
+    setFormValues({
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "Third",
+    });
+    await act(async () => {
+      await result.current.flushSave();
+    });
+
+    expect(updateMock).toHaveBeenCalledTimes(2);
+    expect(updateMock).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ id: "doc_1", version: 2 })
+    );
+    expect(runChangeMock).not.toHaveBeenCalled();
+    expect(initialDocument.version).toBe(1);
+  });
+
+  test("overlapping flushSave calls serialize without triggering a version conflict", async () => {
+    const initialEntry: NoCodeComponentEntry = {
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "First",
+    };
+    const {
+      initialDocument,
+      editorContext,
+      updateMock,
+      runChangeMock,
+      setFormValues,
+    } = createTestContext(initialEntry);
+
+    let resolveFirstUpdate!: (doc: Document) => void;
+    updateMock.mockImplementationOnce(
+      () =>
+        new Promise<Document>((resolve) => {
+          resolveFirstUpdate = resolve;
+        })
+    );
+
+    const { result } = renderHook(() =>
+      useDataSaver(initialDocument, editorContext)
+    );
+
+    setFormValues({
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "Edit 1",
+    });
+
+    const firstFlush = result.current.flushSave();
+
+    // Yield until updateMock is in flight, then edit again and trigger overlapping flushSave
+    await Promise.resolve();
+    await Promise.resolve();
+    setFormValues({
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "Edit 2",
+    });
+    const secondFlush = result.current.flushSave();
+
+    resolveFirstUpdate({
+      id: "doc_1",
+      version: 2,
+      entry: { _id: "root_1", _component: "TestComponent", label: "Edit 1" },
+    });
+
+    await act(async () => {
+      await Promise.all([firstFlush, secondFlush]);
+    });
+
+    expect(updateMock).toHaveBeenCalledTimes(2);
+    expect(updateMock).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ id: "doc_1", version: 2 })
+    );
+    expect(runChangeMock).not.toHaveBeenCalled();
+  });
+
+  test("3 concurrent flushSave calls strictly serialize without triggering a version conflict", async () => {
+    const initialEntry: NoCodeComponentEntry = {
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "First",
+    };
+    const {
+      initialDocument,
+      editorContext,
+      updateMock,
+      runChangeMock,
+      setFormValues,
+    } = createTestContext(initialEntry);
+
+    let resolveFirstUpdate!: (doc: Document) => void;
+    let resolveSecondUpdate!: (doc: Document) => void;
+    let markSecondUpdateStarted!: () => void;
+    const secondUpdateStarted = new Promise<void>((resolve) => {
+      markSecondUpdateStarted = resolve;
+    });
+
+    updateMock
+      .mockImplementationOnce(
+        () =>
+          new Promise<Document>((resolve) => {
+            resolveFirstUpdate = resolve;
+          })
+      )
+      .mockImplementationOnce(() => {
+        markSecondUpdateStarted();
+        return new Promise<Document>((resolve) => {
+          resolveSecondUpdate = resolve;
+        });
+      });
+
+    const { result } = renderHook(() =>
+      useDataSaver(initialDocument, editorContext)
+    );
+
+    setFormValues({
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "Edit 1",
+    });
+
+    const firstFlush = result.current.flushSave();
+
+    // Yield until first updateMock is in flight, then queue two more concurrent flushSave calls
+    await Promise.resolve();
+    await Promise.resolve();
+    setFormValues({
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "Edit 2",
+    });
+    const secondFlush = result.current.flushSave();
+
+    setFormValues({
+      _id: "root_1",
+      _component: "TestComponent",
+      label: "Edit 3",
+    });
+    const thirdFlush = result.current.flushSave();
+
+    resolveFirstUpdate({
+      id: "doc_1",
+      version: 2,
+      entry: { _id: "root_1", _component: "TestComponent", label: "Edit 1" },
+    });
+
+    await secondUpdateStarted;
+
+    resolveSecondUpdate({
+      id: "doc_1",
+      version: 3,
+      entry: { _id: "root_1", _component: "TestComponent", label: "Edit 3" },
+    });
+
+    await act(async () => {
+      await Promise.all([firstFlush, secondFlush, thirdFlush]);
+    });
+
+    expect(updateMock).toHaveBeenCalledTimes(2);
+    expect(updateMock).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ id: "doc_1", version: 1 })
+    );
+    expect(updateMock).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ id: "doc_1", version: 2 })
+    );
+    expect(runChangeMock).not.toHaveBeenCalled();
+  });
 });
 
 // import {
@@ -12,7 +328,7 @@ test("idle", () => {
 // } from "@lololabs/easyblocks-core";
 // import { normalize } from "@lololabs/easyblocks-core/_internals";
 // import { mock, mockConsoleMethod } from "@easyblocks/test-utils";
-// import { assertDefined, deepClone, dotNotationSet } from "@easyblocks/utils";
+// import { assertDefined, deepClone, dotNotationSet } from "@lololabs/easyblocks-utils";
 // import { renderHook } from "@testing-library/react";
 // import React from "react";
 // import { PartialDeep } from "type-fest";

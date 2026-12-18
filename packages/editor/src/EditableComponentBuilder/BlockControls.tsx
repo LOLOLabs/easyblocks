@@ -15,8 +15,8 @@ import {
   useEasyblocksCanvasContext,
   useEasyblocksMetadata,
 } from "@lololabs/easyblocks-core/_internals";
-import { Colors } from "@easyblocks/design-system";
-import { toArray } from "@easyblocks/utils";
+import { Colors } from "@lololabs/easyblocks-design-system";
+import { toArray } from "@lololabs/easyblocks-utils";
 import React, { Fragment } from "react";
 import { SelectionFrameController } from "./SelectionFrameController";
 import {

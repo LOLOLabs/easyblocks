@@ -1,4 +1,4 @@
-import { cleanString } from "@easyblocks/utils";
+import { cleanString } from "@lololabs/easyblocks-utils";
 import { Element } from "slate";
 import type {
   BlockElement,

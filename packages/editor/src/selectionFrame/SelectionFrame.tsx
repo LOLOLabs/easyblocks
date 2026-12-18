@@ -8,7 +8,7 @@ import {
   isSchemaPropCollection,
   parsePath,
 } from "@lololabs/easyblocks-core/_internals";
-import { dotNotationGet } from "@easyblocks/utils";
+import { dotNotationGet } from "@lololabs/easyblocks-utils";
 import React, { useLayoutEffect, useCallback, memo } from "react";
 import { EditorContextType, useEditorContext } from "../EditorContext";
 import { pathToCompiledPath } from "../pathToCompiledPath";

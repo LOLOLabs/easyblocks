@@ -31,30 +31,16 @@ function Select(props: {
           display: flex;
           gap: 4px;
           max-width: 100%;
-          min-width: 120px;
-          justify-content: space-between;
 
           box-sizing: border-box;
-          height: 32px;
-          padding: 0 10px;
-          background-color: var(--eb-surface-muted, #f8fafc);
-          border-radius: 7px;
-          box-shadow: inset 0 0 0 1px var(--eb-border, #e2e8f0);
-          font-size: 12.5px;
-          color: var(--eb-text, #0f172a);
-          transition: background-color 120ms ease, box-shadow 120ms ease;
+          height: 28px;
+          padding: 0 2px 0 6px;
+          border-radius: 2px;
 
           @media (hover: hover) {
             &:hover {
-              background-color: var(--eb-surface-hover, #f1f5f9);
-              box-shadow: inset 0 0 0 1px var(--eb-border-hover, #cbd5e1);
+              box-shadow: 0 0 0 1px ${Colors.black10};
             }
-          }
-
-          &[data-state="open"] {
-            background-color: var(--eb-surface, #ffffff);
-            box-shadow: inset 0 0 0 1px var(--eb-accent, #2563eb),
-              0 0 0 3px var(--eb-accent-ring, rgba(37, 99, 235, 0.14));
           }
         `}
       >
@@ -75,14 +61,12 @@ function Select(props: {
           css={`
             min-width: 100px;
             max-height: 600px;
-            padding: 4px;
-            z-index: 100200;
+            padding: 4px 0;
 
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12),
-              0 2px 6px rgba(15, 23, 42, 0.05);
+            background: #fff;
+            border: 1px solid ${Colors.black10};
+            border-radius: 2px;
+            box-shadow: 0px 2px 14px 0px rgba(0, 0, 0, 0.15);
           `}
         >
           {/* <RadixSelect.ScrollUpButton
@@ -115,13 +99,11 @@ const SelectItemWrapper = styled(RadixSelect.Item)`
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  min-height: 30px;
+  min-height: 28px;
   padding: 0 6px;
-  border-radius: 6px;
 
   ${Fonts.body};
-  font-size: 12.5px;
-  color: #1e293b;
+  color: #000;
 
   background: #fff;
   outline: none;
@@ -132,8 +114,7 @@ const SelectItemWrapper = styled(RadixSelect.Item)`
   }
 
   &[data-highlighted] {
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: #daeafd;
   }
 
   @media (hover: hover) {
@@ -164,9 +145,9 @@ function SelectSeparator() {
     <RadixSelect.Separator
       css={`
         height: 1px;
-        margin: 4px 6px;
+        margin: 4px;
 
-        background: #f1f5f9;
+        background: ${Colors.black100};
       `}
     />
   );

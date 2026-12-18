@@ -149,16 +149,12 @@ const GhostButton = styled.button<ButtonPropsInternal>`
   ${(p) => sharedCSS(p)}
 
   background-color: transparent;
-  color: var(--eb-text-secondary, #334155);
+  color: black;
   border: 1px solid transparent;
-  border-radius: 6px;
-  transition: background-color 120ms ease, color 120ms ease,
-    border-color 120ms ease;
+  border-radius: 2px;
 
   &:hover {
-    background-color: var(--eb-surface-hover, #f1f5f9);
-    border-color: var(--eb-border, #e2e8f0);
-    color: var(--eb-text, #0f172a);
+    border-color: #e5e5e5;
   }
 
   &:focus-visible {
