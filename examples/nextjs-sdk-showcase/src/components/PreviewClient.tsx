@@ -7,6 +7,7 @@ import {
   Easyblocks,
   buildDocument,
   easyblocksGetCssText,
+  type ExternalData,
   type RenderableDocument,
 } from "@lololabs/easyblocks-core";
 import { Code2, Globe, PenTool } from "lucide-react";
@@ -14,6 +15,7 @@ import { ensureShowcaseDocumentsSeeded } from "@/easyblocks/backend";
 import { easyblocksComponents } from "@/easyblocks/components";
 import { easyblocksConfig } from "@/easyblocks/config";
 import { SHOWCASE_PAGES } from "@/easyblocks/seeds";
+import { myCustomFetch } from "@/easyblocks/widgets";
 import { SiteNav } from "./SiteNav";
 
 export function PreviewClient() {
@@ -24,8 +26,9 @@ export function PreviewClient() {
     : "home";
 
   const [activeDocId, setActiveDocId] = useState(initialDoc);
-  const [locale, setLocale] = useState<"en-US" | "es-ES">("en-US");
+  const [locale, setLocale] = useState<"en-US" | "de-DE">("en-US");
   const [renderable, setRenderable] = useState<RenderableDocument | null>(null);
+  const [externalData, setExternalData] = useState<ExternalData>({});
   const [showInspector, setShowInspector] = useState(false);
   const [cssSnapshot, setCssSnapshot] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +44,10 @@ export function PreviewClient() {
         config: easyblocksConfig,
         locale,
       });
+      const fetchedExternal = await myCustomFetch(result.externalData);
       if (!cancelled) {
         setRenderable(result.renderableDocument);
+        setExternalData(fetchedExternal);
       }
     }
 
@@ -99,7 +104,7 @@ export function PreviewClient() {
 
           <div className="eb-preview-controls">
             <Globe size={14} color="#525866" />
-            {(["en-US", "es-ES"] as const).map((code) => (
+            {(["en-US", "de-DE"] as const).map((code) => (
               <button
                 key={code}
                 type="button"
@@ -146,8 +151,7 @@ export function PreviewClient() {
               {
                 locale,
                 sections:
-                  renderable.renderableContent?.components?.sections?.length ??
-                  0,
+                  renderable.renderableContent?.components?.data?.length ?? 0,
                 stitchesCssPreview: cssSnapshot.slice(0, 600),
                 configAfterAuto: renderable.configAfterAuto,
               },
@@ -165,6 +169,7 @@ export function PreviewClient() {
       ) : renderable ? (
         <Easyblocks
           renderableDocument={renderable}
+          externalData={externalData}
           components={easyblocksComponents}
         />
       ) : (

@@ -48,10 +48,10 @@ const CALC_PRESETS = [
 ];
 
 const PATH_PRESETS = [
-  "sections.0.brand.value.en-US",
-  "sections.1.headline.value.en-US",
-  "sections.3.cards.1.title.value.en-US",
-  "sections.2.metric2Value.value.en-US",
+  "data.0._component",
+  "data.0.coverPosition.xl",
+  "data.0.paddingTop.xl.tokenId",
+  "data.1._component",
 ];
 
 export function PackagesLabClient() {

@@ -15,6 +15,7 @@
     "@lololabs/easyblocks-editor": "file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz",
     "@lololabs/easyblocks-reduce-css-calc": "file:../../dist-packages/lololabs-easyblocks-reduce-css-calc-1.0.0.tgz",
     "@lololabs/easyblocks-utils": "file:../../dist-packages/lololabs-easyblocks-utils-1.0.0.tgz",
+    "fast-xml-parser": "^4.3.2",
     "lucide-react": "^0.511.0",
     "next": "^15.3.0",
     "react": "^19.0.0",

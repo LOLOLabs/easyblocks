@@ -1,6 +1,5 @@
 import React, {
   useCallback,
-  useDeferredValue,
   useEffect,
   useMemo,
   useSyncExternalStore,
@@ -91,8 +90,7 @@ function EasyblocksCanvasInner({
 }: {
   loadingFallback?: React.ReactNode;
 }) {
-  const rawCanvasContext = useEasyblocksCanvasContext() as any;
-  const canvasContext = useDeferredValue(rawCanvasContext);
+  const canvasContext = useEasyblocksCanvasContext() as any;
   const store = useMemo(() => new CanvasRuntimeStore(), []);
 
   const enabled = useSyncExternalStore(

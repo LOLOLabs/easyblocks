@@ -75,9 +75,36 @@ interface RichTextProps extends InternalNoCodeComponentProps {
 }
 
 function RichTextEditor(props: RichTextProps) {
-  // const { editorContext } = (window.parent as any).editorWindowAPI;
+  const canvasContext = useEasyblocksCanvasContext();
+  if (!canvasContext) {
+    return null;
+  }
 
-  const canvasContext = useEasyblocksCanvasContext()!;
+  const richTextConfig: RichTextComponentConfig | undefined = dotNotationGet(
+    canvasContext.formValues,
+    props.__easyblocks.path
+  );
+
+  if (!richTextConfig || !richTextConfig.elements) {
+    return null;
+  }
+
+  return (
+    <RichTextEditorInner
+      {...props}
+      canvasContext={canvasContext}
+      richTextConfig={richTextConfig}
+    />
+  );
+}
+
+function RichTextEditorInner(
+  props: RichTextProps & {
+    canvasContext: NonNullable<ReturnType<typeof useEasyblocksCanvasContext>>;
+    richTextConfig: RichTextComponentConfig;
+  }
+) {
+  // const { editorContext } = (window.parent as any).editorWindowAPI;
 
   const {
     formValues,
@@ -86,7 +113,7 @@ function RichTextEditor(props: RichTextProps) {
     focussedField,
     definitions,
     components,
-  } = canvasContext;
+  } = props.canvasContext;
 
   // const {
   //   actions,
@@ -117,10 +144,7 @@ function RichTextEditor(props: RichTextProps) {
     align,
   } = props;
 
-  let richTextConfig: RichTextComponentConfig = dotNotationGet(
-    formValues,
-    path
-  );
+  let { richTextConfig } = props;
 
   const [editor] = useState(() => withEasyblocks(withReact(createEditor())));
 
@@ -143,7 +167,10 @@ function RichTextEditor(props: RichTextProps) {
 
   // If rich text has no value, we initialize it with default config by updating it during first render
   // This is only possible when we open entry for non main locale without fallback, this is total edge case
-  if (richTextElements.length === 0 && !fallbackRichTextElements) {
+  if (
+    (!richTextElements || richTextElements.length === 0) &&
+    !fallbackRichTextElements
+  ) {
     // We only want to show rich text for default config within this component, we don't want to update raw content
     // To prevent implicit update of raw content we make a deep copy.
     richTextConfig = deepClone(richTextConfig);

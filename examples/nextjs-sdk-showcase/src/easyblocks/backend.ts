@@ -5,15 +5,11 @@ import {
 import { SHOWCASE_PAGES } from "./seeds";
 
 export const showcaseBackend = createIndexedDBBackend({
-  dbName: "lololabs_easyblocks_showcase_v4",
+  dbName: "lololabs_easyblocks_official_demo_v1",
 });
 
 let seedPromise: Promise<void> | null = null;
 
-/**
- * Ensures all demo documents (`home`, `pricing`, `changelog`) exist in IndexedDB
- * (or in-memory fallback during SSR) before `<EasyblocksEditor />` or `buildDocument()` reads them.
- */
 export function ensureShowcaseDocumentsSeeded(): Promise<void> {
   if (typeof window === "undefined") {
     return seedAllMissing();
@@ -36,10 +32,6 @@ async function seedAllMissing(): Promise<void> {
   }
 }
 
-/**
- * Resets a showcase document back to its seeded template while bumping its version,
- * pairing cleanly with `<EasyblocksEditor documentRevision={...} />` in-place reloads.
- */
 export async function resetShowcaseDocument(id: string): Promise<Document> {
   const spec = SHOWCASE_PAGES.find((page) => page.id === id);
   if (!spec) {

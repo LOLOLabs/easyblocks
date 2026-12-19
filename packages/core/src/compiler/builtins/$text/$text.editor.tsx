@@ -26,7 +26,7 @@ function TextEditor(props: TextProps) {
 
   const valuePath = `${path}.value`;
   const configValue = dotNotationGet(formValues, valuePath);
-  const isLocalTextReference = configValue.id?.startsWith("local.");
+  const isLocalTextReference = Boolean(configValue?.id?.startsWith("local."));
 
   return (
     <Text.type {...Text.props} as={"div"}>

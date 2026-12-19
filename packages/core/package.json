@@ -17,7 +17,7 @@
   },
   "scripts": {
     "dev": "concurrently -n bundle,emit-declarations 'rollup -c rollup.config.js --watch' 'tsc --watch --preserveWatchOutput'",
-    "build": "rollup -c rollup.config.js && tsc && node ../build-tools/src/fix-dts-specifiers.cjs ./dist/types",
+    "build": "node --input-type=module -e \"import fs from 'node:fs'; fs.rmSync('./dist', { recursive: true, force: true });\" && rollup -c rollup.config.js && tsc && node ../build-tools/src/fix-dts-specifiers.cjs ./dist/types",
     "bundle": "rollup -c rollup.config.js",
     "emit-declarations": "tsc && node ../build-tools/src/fix-dts-specifiers.cjs ./dist/types",
     "bundle-declarations": "api-extractor run --local",

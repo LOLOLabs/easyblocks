@@ -1824,6 +1824,17 @@ function isFieldPathAbsolutePath(
       return true;
     }
 
+    // Component-level paths resolve at the parent component even when an optional/defaulted leaf field (e.g. rich-text align) is undefined.
+    if (
+      field.type === "field" &&
+      pathFragments.length - 2 === currentPathFragmentIndex &&
+      typeof currentValue === "object" &&
+      currentValue !== null &&
+      "_component" in currentValue
+    ) {
+      return true;
+    }
+
     currentValue = dotNotationGet(
       currentValue,
       pathFragments[++currentPathFragmentIndex]

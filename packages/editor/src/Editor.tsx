@@ -808,7 +808,10 @@ const EditorContent = memo(
             form.mutators.insert(
               name,
               index,
-              duplicateConfig(block, compilationContext)
+              normalize(
+                duplicateConfig(block, compilationContext),
+                compilationContext
+              )
             );
 
             return [`${name}.${index}`];
