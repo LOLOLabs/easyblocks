@@ -63,7 +63,7 @@ const DroppablePlaceholder = memo(function DroppablePlaceholder({
       data-direction={direction}
       data-position={position}
       data-insert-pos={isInsertingBefore ? "before" : "after"}
-      className={classes.dropPlaceholder().className}
+      className={classes.dropPlaceholderClassName}
       ref={setNodeRef}
       {...attributes}
       {...listeners}
@@ -288,7 +288,7 @@ const BlocksControls = memo(function BlocksControls({
         }
         data-direction={direction}
         data-insert-pos={isInsertingBefore ? "before" : "after"}
-        className={classes.wrapper().className}
+        className={classes.wrapperClassName}
         ref={handleBlockRef}
         onClick={focusOnBlock}
         {...sortable.attributes}
@@ -409,7 +409,7 @@ export function TypePlaceholder(props: {
 
   return (
     <div
-      className={classes.placeholderRoot().className}
+      className={classes.placeholderRootClassName}
       style={{ width: appearance.width ? `${appearance.width}px` : "auto" }}
       ref={setDroppableNodeRef}
       {...attributes}
@@ -417,7 +417,7 @@ export function TypePlaceholder(props: {
     >
       <div style={boxStyle} />
       <div
-        className={classes.placeholderContent().className}
+        className={classes.placeholderContentClassName}
         data-draggable-over={isOver}
         data-draggable-dragging={active !== null}
         onClick={(e) => {

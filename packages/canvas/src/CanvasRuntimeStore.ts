@@ -24,6 +24,15 @@ export class CanvasRuntimeStore {
   private listeners = new Set<() => void>();
 
   update(next: RuntimeStoreSnapshot) {
+    const prev = this.snapshot;
+    if (
+      next.formValues === prev.formValues &&
+      next.definitions === prev.definitions &&
+      next.focussedField.length === prev.focussedField.length &&
+      next.focussedField.every((f, i) => f === prev.focussedField[i])
+    ) {
+      return;
+    }
     this.snapshot = next;
     this.listeners.forEach((listener) => listener());
   }

@@ -123,6 +123,10 @@ export interface StaticCanvasClasses {
   dropPlaceholder: () => { className: string };
   placeholderRoot: () => { className: string };
   placeholderContent: () => { className: string };
+  wrapperClassName: string;
+  dropPlaceholderClassName: string;
+  placeholderRootClassName: string;
+  placeholderContentClassName: string;
 }
 
 const stitchesClassCache = new WeakMap<object, StaticCanvasClasses>();
@@ -306,6 +310,10 @@ export function getStaticCanvasClasses(stitches: any): StaticCanvasClasses {
     dropPlaceholder,
     placeholderRoot,
     placeholderContent,
+    wrapperClassName: wrapper().className,
+    dropPlaceholderClassName: dropPlaceholder().className,
+    placeholderRootClassName: placeholderRoot().className,
+    placeholderContentClassName: placeholderContent().className,
   };
   stitchesClassCache.set(stitches, bundle);
   return bundle;

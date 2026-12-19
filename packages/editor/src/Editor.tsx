@@ -394,7 +394,11 @@ function parseExternalDataId(externalDataId: string): {
 }
 
 function useBuiltContent(
-  editorContext: EditorContextType,
+  editorContextRef: React.MutableRefObject<EditorContextType>,
+  compilationContext: CompilationContextType,
+  breakpointIndex: string,
+  isEditing: boolean,
+  compilationCache: CompilationCache,
   config: Config,
   rawContent: NoCodeComponentEntry,
   externalData: ExternalData,
@@ -403,6 +407,19 @@ function useBuiltContent(
   meta: CompilationMetadata;
 } {
   const buildEntryResult = useMemo<ReturnType<typeof buildEntry>>(() => {
+    const editorContext = editorContextRef.current;
+    let configById: Map<string, NoCodeComponentEntry> | null = null;
+
+    const getConfigById = (id: string): NoCodeComponentEntry | undefined => {
+      if (!configById) {
+        configById = new Map<string, NoCodeComponentEntry>();
+        traverseComponents(rawContent, editorContext, ({ componentConfig }) => {
+          configById!.set(componentConfig._id, componentConfig);
+        });
+      }
+      return configById.get(id);
+    };
+
     /*
      * Why do we merge meta instead of overriding?
      * It might seem redundant. We could only take the newest meta and re-render, right?
@@ -426,7 +443,7 @@ function useBuiltContent(
     return buildEntry({
       entry: rawContent,
       config,
-      locale: editorContext.contextParams.locale,
+      locale: compilationContext.contextParams.locale,
       externalData,
       compiler: {
         findExternals,
@@ -434,8 +451,8 @@ function useBuiltContent(
         compile: (content) => {
           let resultMeta: CompilationMetadata = {
             vars: {
-              devices: editorContext.devices,
-              locale: editorContext.contextParams.locale,
+              devices: compilationContext.devices,
+              locale: compilationContext.contextParams.locale,
               definitions: {
                 actions: [],
                 components: [],
@@ -450,7 +467,7 @@ function useBuiltContent(
           const { meta, ...rest } = compileInternal(
             normalizedContent,
             editorContext,
-            editorContext.compilationCache
+            compilationCache
           );
 
           resultMeta = mergeCompilationMeta(resultMeta, meta);
@@ -478,9 +495,7 @@ function useBuiltContent(
             externalDataValue.id
           );
 
-          const config = findConfigById(
-            rawContent,
-            editorContext,
+          const config = getConfigById(
             configId === "$" ? rawContent._id : configId
           );
 
@@ -501,18 +516,26 @@ function useBuiltContent(
         return defaultIsExternalDataChanged(externalDataValue);
       },
     });
-  }, [config, editorContext, externalData, rawContent]);
+  }, [
+    config,
+    compilationContext,
+    breakpointIndex,
+    isEditing,
+    compilationCache,
+    externalData,
+    rawContent,
+  ]);
 
   useEffect(() => {
     if (Object.keys(buildEntryResult.externalData).length > 0) {
       onExternalDataChange(
         buildEntryResult.externalData,
-        editorContext.contextParams
+        compilationContext.contextParams
       );
     }
   }, [
     buildEntryResult.externalData,
-    editorContext.contextParams,
+    compilationContext.contextParams,
     onExternalDataChange,
   ]);
 
@@ -1007,7 +1030,11 @@ const EditorContent = memo(
     ]);
 
     const { configAfterAuto, renderableContent, meta } = useBuiltContent(
-      editorContext,
+      editorContextRef as React.MutableRefObject<EditorContextType>,
+      compilationContext,
+      breakpointIndex,
+      isEditing,
+      compilationCache,
       config,
       editableData,
       externalData,
@@ -1595,26 +1622,6 @@ function getMostCommonSubPath(path1: string, path2: string): string {
   }
 
   return mostCommonPathParts.join(".");
-}
-
-function findConfigById(
-  config: NoCodeComponentEntry,
-  context: CompilationContextType,
-  configId: string
-): NoCodeComponentEntry | undefined {
-  let foundConfig: NoCodeComponentEntry | undefined;
-
-  traverseComponents(config, context, ({ componentConfig }) => {
-    if (foundConfig) {
-      return;
-    }
-
-    if (componentConfig._id === configId) {
-      foundConfig = componentConfig;
-    }
-  });
-
-  return foundConfig;
 }
 
 function getMatchingDevice(

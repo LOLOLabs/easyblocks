@@ -262,8 +262,59 @@ test("change of schema prop value of nested component triggers only recompilatio
     cache
   );
 
-  expect(cacheEntryComponent3).toEqual(cache.get("xxx"));
-  expect(cacheEntryComponent2).toEqual(cache.get("yyy"));
+  const updatedEntry3 = cache.get("xxx")!;
+  const updatedEntry2 = cache.get("yyy")!;
+
+  expect(updatedEntry3.values).toEqual(cacheEntryComponent3!.values);
+  expect(updatedEntry3.valuesAfterAuto).toBe(
+    cacheEntryComponent3!.valuesAfterAuto
+  );
+  expect(updatedEntry3.compiledValues).toBe(
+    cacheEntryComponent3!.compiledValues
+  );
+  expect(updatedEntry3.contextProps).toBe(cacheEntryComponent3!.contextProps);
+  expect(updatedEntry3.editingContextProps).toBe(
+    cacheEntryComponent3!.editingContextProps
+  );
+  expect(updatedEntry3.compiledConfig.props).toBe(
+    cacheEntryComponent3!.compiledConfig.props
+  );
+  expect(updatedEntry3.compiledConfig.styled).toBe(
+    cacheEntryComponent3!.compiledConfig.styled
+  );
+  expect(updatedEntry3.compiledConfig).not.toBe(
+    cacheEntryComponent3!.compiledConfig
+  );
+  expect(
+    (
+      (
+        updatedEntry3.compiledConfig.components
+          .Component[0] as CompiledComponentConfig
+      ).components.Component[0] as CompiledComponentConfig
+    ).props.prop1
+  ).toBe("Another test");
+
+  expect(updatedEntry2.values).toEqual(cacheEntryComponent2!.values);
+  expect(updatedEntry2.valuesAfterAuto).toBe(
+    cacheEntryComponent2!.valuesAfterAuto
+  );
+  expect(updatedEntry2.compiledValues).toBe(
+    cacheEntryComponent2!.compiledValues
+  );
+  expect(updatedEntry2.contextProps).toBe(cacheEntryComponent2!.contextProps);
+  expect(updatedEntry2.editingContextProps).toBe(
+    cacheEntryComponent2!.editingContextProps
+  );
+  expect(updatedEntry2.compiledConfig.props).toBe(
+    cacheEntryComponent2!.compiledConfig.props
+  );
+  expect(updatedEntry2.compiledConfig.styled).toBe(
+    cacheEntryComponent2!.compiledConfig.styled
+  );
+  expect(updatedEntry2.compiledConfig).not.toBe(
+    cacheEntryComponent2!.compiledConfig
+  );
+
   expect(cacheEntryComponent1).not.toEqual(cache.get("zzz"));
   expect(cache.get("zzz")).toEqual<ReturnType<CompilationCache["get"]>>({
     compiledConfig: (

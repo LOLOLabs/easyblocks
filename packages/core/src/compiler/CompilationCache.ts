@@ -1,5 +1,9 @@
 import { CompiledComponentConfig } from "../types";
-import { InternalEditingInfo } from "./types";
+import {
+  EditingInfoComponent,
+  EditingInfoComponentCollection,
+  InternalEditingInfo,
+} from "./types";
 
 type CompilationCacheItemValue = {
   /**
@@ -20,13 +24,24 @@ type CompilationCacheItemValue = {
   editingContextProps?: InternalEditingInfo["components"];
 };
 
+type CompilationCacheEditingMeta = {
+  isEditing: boolean;
+  breakpointIndex?: string;
+  configPrefix: string;
+  parentComponentEditingInfo?:
+    | EditingInfoComponent
+    | EditingInfoComponentCollection;
+};
+
 class CompilationCache {
   private cache: Map<string, CompilationCacheItemValue>;
+  private editingMeta: Map<string, CompilationCacheEditingMeta>;
 
   constructor();
   constructor(initialEntries: Array<[string, CompilationCacheItemValue]>);
   constructor(initialEntries?: Array<[string, CompilationCacheItemValue]>) {
     this.cache = initialEntries ? new Map(initialEntries) : new Map();
+    this.editingMeta = new Map();
   }
 
   get(key: string): CompilationCacheItemValue | undefined {
@@ -37,18 +52,28 @@ class CompilationCache {
     this.cache.set(key, entry);
   }
 
+  getEditingMeta(key: string): CompilationCacheEditingMeta | undefined {
+    return this.editingMeta.get(key);
+  }
+
+  setEditingMeta(key: string, meta: CompilationCacheEditingMeta): void {
+    this.editingMeta.set(key, meta);
+  }
+
   get count(): number {
     return this.cache.size;
   }
 
   remove(path: string) {
     this.cache.delete(path);
+    this.editingMeta.delete(path);
   }
 
   clear() {
     this.cache.clear();
+    this.editingMeta.clear();
   }
 }
 
 export { CompilationCache };
-export type { CompilationCacheItemValue };
+export type { CompilationCacheItemValue, CompilationCacheEditingMeta };
