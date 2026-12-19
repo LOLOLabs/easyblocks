@@ -123,7 +123,7 @@ function makeSimpleBannerEntry(): NoCodeComponentEntry {
         },
         font: {
           $res: true,
-          xl: { tokenId: "display2", value: {} },
+          xl: { tokenId: "heading2", value: {} },
         },
         color: {
           $res: true,
@@ -392,6 +392,34 @@ export const SHOWCASE_PAGES: ShowcasePageSpec[] = [
         data: [
           makeSimpleBannerEntry(),
           clonePaletteEntryFresh(BannerSection2_empty as NoCodeComponentEntry),
+        ],
+      },
+    }),
+  },
+  {
+    id: "product",
+    title: "Product Page",
+    description:
+      "ProductPage root component demonstrating rootParams and DocumentDataWidget bindings.",
+    createDocument: (version = 1) => ({
+      id: "product",
+      version,
+      entry: {
+        _id: "page_product_root",
+        _component: "ProductPage",
+        product: {
+          id: "gid://shopify/Product/7560669528276",
+          widgetId: "product",
+        },
+        fallbackProduct: {
+          id: "gid://shopify/Product/7560670773460",
+          widgetId: "product",
+        },
+        data: [
+          clonePaletteEntryFresh(
+            NoomaBannerSection1.entry as NoCodeComponentEntry
+          ),
+          clonePaletteEntryFresh(NoomaGrid1.entry as NoCodeComponentEntry),
         ],
       },
     }),

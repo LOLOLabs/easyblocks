@@ -53,11 +53,22 @@ export function computeBlockFocusFlags(
   path: string
 ): BlockFocusFlags {
   const { focussedField, formValues } = snapshot;
+  if (focussedField.length === 0) {
+    return {
+      isActive: false,
+      isChildComponentActive: false,
+      isAncestorComponentActive: false,
+      isSiblingComponentActive: false,
+      isMultiSelection: false,
+    };
+  }
+
   const pathPrefix = path.split(".").slice(0, -1).join(".");
 
   let isActive = false;
   let isChildComponentActive = false;
   let isSiblingComponentActive = false;
+  let hasPossibleAncestor = false;
 
   for (let i = 0; i < focussedField.length; i++) {
     const raw = focussedField[i];
@@ -75,23 +86,28 @@ export function computeBlockFocusFlags(
     ) {
       isSiblingComponentActive = true;
     }
-  }
-
-  let parentPath = "";
-  try {
-    const parsed = parsePath(path, { values: formValues });
-    parentPath = parsed.parent?.path ?? "";
-  } catch {
-    parentPath = "";
+    if (raw !== "" && path.startsWith(raw + ".")) {
+      hasPossibleAncestor = true;
+    }
   }
 
   let isAncestorComponentActive = false;
-  if (parentPath) {
-    for (let i = 0; i < focussedField.length; i++) {
-      const f = focussedField[i];
-      if (f !== "" && (parentPath === f || parentPath.startsWith(f + "."))) {
-        isAncestorComponentActive = true;
-        break;
+  if (hasPossibleAncestor) {
+    let parentPath = "";
+    try {
+      const parsed = parsePath(path, { values: formValues });
+      parentPath = parsed.parent?.path ?? "";
+    } catch {
+      parentPath = "";
+    }
+
+    if (parentPath) {
+      for (let i = 0; i < focussedField.length; i++) {
+        const f = focussedField[i];
+        if (f !== "" && (parentPath === f || parentPath.startsWith(f + "."))) {
+          isAncestorComponentActive = true;
+          break;
+        }
       }
     }
   }

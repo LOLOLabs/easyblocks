@@ -355,7 +355,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@lololabs/easyblocks-canvas@file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz':
-    resolution: {integrity: sha512-nFEaKJqO+UXIUTvLGu67Tc07oWuiD1hpIYBYwDy12onUQMtV7U9oc+J9XzbQY/9E/5pLSOVav4O7H4b3vkQz1Q==, tarball: file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz}
+    resolution: {integrity: sha512-dlnsQwgx0NZcUhMmNqfbZVZlQg75bEqaub5AnmJQChrFKEQ1A2kkR+/LRQNAwCN3IyKKgKsOle3XgD9+J54RZQ==, tarball: file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
@@ -368,7 +368,7 @@ packages:
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
 
   '@lololabs/easyblocks-core@file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz':
-    resolution: {integrity: sha512-5W+Ozg6y5qvFbr4shKEhLaW15WFp6FZYCG1VKaVWt6okNZO0rDo5n+EJQjxI6j/BufNg+aqxuCochWQ72/IKIQ==, tarball: file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz}
+    resolution: {integrity: sha512-keBMqJhi5nEdUH2KQBVVKc3mCNCMEwglsTR7caI5sRa+FnN5MNIEpp3HBMC76NOjHM4c1KGlVhXyNvkIccJUhg==, tarball: file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
@@ -382,7 +382,7 @@ packages:
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
 
   '@lololabs/easyblocks-editor@file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz':
-    resolution: {integrity: sha512-STRAODa7rANpq6F8wVC488heo8SbZQn9Uz1I8H2k8gixvOzC0gNkwARKskoq7orQ7+moAkTWzSu+ZsmguJvg7w==, tarball: file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz}
+    resolution: {integrity: sha512-p9yHFEgT+B4nmVBEf2OWwSHzDEH+b43hwRZMzBy/H34KRF2xJshFtWCS1efDss5i2mYNfn31mLYzn6nVijz3bw==, tarball: file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0

@@ -1317,12 +1317,16 @@ const EditorContent = memo(
     const canvasRafRef = useRef<number | null>(null);
     const latestPayloadRef = useRef<EasyblocksCanvasBridgePayload | null>(null);
 
-    const sendCanvasData = useCallback(() => {
-      const cleanedCompiled = {
-        ...renderableContent,
-        __editing: null,
-      } as unknown as CompiledShopstoryComponentConfig;
+    const cleanedCompiled = useMemo(
+      () =>
+        ({
+          ...renderableContent,
+          __editing: null,
+        } as unknown as CompiledShopstoryComponentConfig),
+      [renderableContent]
+    );
 
+    const sendCanvasData = useCallback(() => {
       latestPayloadRef.current = {
         compiled: cleanedCompiled,
         meta,
@@ -1370,6 +1374,7 @@ const EditorContent = memo(
         }
       });
     }, [
+      cleanedCompiled,
       editorContext.contextParams.locale,
       editorContext.devices,
       editorContext.locales,
@@ -1377,7 +1382,6 @@ const EditorContent = memo(
       externalData,
       form.values,
       meta,
-      renderableContent,
     ]);
 
     useEffect(() => {

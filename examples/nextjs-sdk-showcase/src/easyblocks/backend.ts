@@ -5,7 +5,7 @@ import {
 import { SHOWCASE_PAGES } from "./seeds";
 
 export const showcaseBackend = createIndexedDBBackend({
-  dbName: "lololabs_easyblocks_official_demo_v1",
+  dbName: "lololabs_easyblocks_official_demo_v2",
 });
 
 let seedPromise: Promise<void> | null = null;

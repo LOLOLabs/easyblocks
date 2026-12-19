@@ -8,11 +8,7 @@ import type {
   ExternalData,
   NoCodeComponentEntry,
 } from "@lololabs/easyblocks-core";
-import {
-  cleanString,
-  deepClone,
-  deepCompare,
-} from "@lololabs/easyblocks-utils";
+import { cleanString } from "@lololabs/easyblocks-utils";
 import {
   Activity,
   ArrowDown,
@@ -197,11 +193,10 @@ export function StudioWorkspace() {
   const [documentRevision, setDocumentRevision] = useState(1);
   const [theme, setTheme] = useState<"studio" | "classic">("classic");
   const [iframeLoads, setIframeLoads] = useState(0);
-  const [bridgeFrames, setBridgeFrames] = useState(0);
   const [statusNote, setStatusNote] = useState<string>("Ready");
   const [isBusy, setIsBusy] = useState(false);
 
-  const [isLeftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [isLeftPanelOpen, setLeftPanelOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<"components" | "layers">("components");
   const [paletteQuery, setPaletteQuery] = useState("");
   const [sections, setSections] = useState<NoCodeComponentEntry[]>([]);
@@ -232,8 +227,18 @@ export function StudioWorkspace() {
   );
 
   const mountRef = useRef<HTMLDivElement>(null);
-  const autoSelectedKeyRef = useRef<string | null>(null);
-  const baselineByKeyRef = useRef<Record<string, Record<string, any>>>({});
+  const bridgeCountRef = useRef<HTMLSpanElement>(null);
+  const bridgeFramesCountRef = useRef(0);
+  const isLeftPanelOpenRef = useRef(isLeftPanelOpen);
+  isLeftPanelOpenRef.current = isLeftPanelOpen;
+  const isModifiedRef = useRef(isModified);
+  isModifiedRef.current = isModified;
+  const lastFormValuesRef = useRef<BridgePayloadLike["formValues"] | null>(
+    null
+  );
+  const baselineByKeyRef = useRef<
+    Record<string, BridgePayloadLike["formValues"]>
+  >({});
   const activeKey = `${activeDocId}:${documentRevision}`;
   const activeKeyRef = useRef(activeKey);
   activeKeyRef.current = activeKey;
@@ -305,39 +310,43 @@ export function StudioWorkspace() {
     let pollTimer: number | null = null;
 
     const applyBridgePayload = (payload: BridgePayloadLike) => {
-      setBridgeFrames((n) => n + 1);
-      const nextSections = Array.isArray(payload.formValues?.data)
-        ? payload.formValues.data
-        : [];
-      const nextFocus = Array.isArray(payload.focussedField)
-        ? payload.focussedField
-        : [];
-      setSections(nextSections);
-      setFocussedField(nextFocus);
-
-      if (payload.formValues) {
-        const key = activeKeyRef.current;
-        if (!(key in baselineByKeyRef.current)) {
-          baselineByKeyRef.current[key] = deepClone(payload.formValues);
-          setIsModified(false);
-        } else {
-          setIsModified(
-            !deepCompare(payload.formValues, baselineByKeyRef.current[key])
-          );
-        }
+      bridgeFramesCountRef.current += 1;
+      if (bridgeCountRef.current) {
+        bridgeCountRef.current.textContent = `Bridge frames: ${bridgeFramesCountRef.current}`;
       }
 
       if (
-        nextSections.length > 0 &&
-        nextFocus.length === 0 &&
-        autoSelectedKeyRef.current !== activeKeyRef.current
+        payload.formValues &&
+        payload.formValues !== lastFormValuesRef.current
       ) {
-        autoSelectedKeyRef.current = activeKeyRef.current;
-        requestAnimationFrame(() => {
-          (
-            window as WindowWithBridge
-          ).editorWindowAPI?.editorContext?.setFocussedField?.(["data.0"]);
-        });
+        lastFormValuesRef.current = payload.formValues;
+        const nextSections = Array.isArray(payload.formValues.data)
+          ? payload.formValues.data
+          : [];
+        setSections(nextSections);
+
+        const key = activeKeyRef.current;
+        if (!(key in baselineByKeyRef.current)) {
+          baselineByKeyRef.current[key] = payload.formValues;
+          if (isModifiedRef.current) {
+            isModifiedRef.current = false;
+            setIsModified(false);
+          }
+        } else {
+          const nextModified =
+            payload.formValues !== baselineByKeyRef.current[key];
+          if (nextModified !== isModifiedRef.current) {
+            isModifiedRef.current = nextModified;
+            setIsModified(nextModified);
+          }
+        }
+      }
+
+      if (isLeftPanelOpenRef.current) {
+        const nextFocus = Array.isArray(payload.focussedField)
+          ? payload.focussedField
+          : [];
+        setFocussedField(nextFocus);
       }
     };
 
@@ -553,7 +562,6 @@ export function StudioWorkspace() {
       setStatusNote(`Flushing before switching to ${nextDocId}…`);
       try {
         await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
-        autoSelectedKeyRef.current = null;
         setActiveDocId(nextDocId);
         setStatusNote(`Switched to "${nextDocId}" (0 iframe reloads)`);
       } finally {
@@ -581,7 +589,6 @@ export function StudioWorkspace() {
     setStatusNote(`Resetting "${activeDocId}"…`);
     try {
       await resetShowcaseDocument(activeDocId);
-      autoSelectedKeyRef.current = null;
       setDocumentRevision((rev) => rev + 1);
       setStatusNote(`Reloaded "${activeDocId}" via documentRevision`);
     } finally {
@@ -622,7 +629,27 @@ export function StudioWorkspace() {
 
           <button
             type="button"
-            onClick={() => setLeftPanelOpen((open) => !open)}
+            onClick={() => {
+              setLeftPanelOpen((open) => {
+                const next = !open;
+                if (next) {
+                  const latest = (window as WindowWithBridge)
+                    .__easyblocksCanvasBridge?.current;
+                  if (latest) {
+                    const nextSections = Array.isArray(latest.formValues?.data)
+                      ? latest.formValues.data
+                      : [];
+                    const nextFocus = Array.isArray(latest.focussedField)
+                      ? latest.focussedField
+                      : [];
+                    lastFormValuesRef.current = latest.formValues ?? null;
+                    setSections(nextSections);
+                    setFocussedField(nextFocus);
+                  }
+                }
+                return next;
+              });
+            }}
             className="eb-studio-btn"
             title={
               isLeftPanelOpen
@@ -726,7 +753,7 @@ export function StudioWorkspace() {
             title="Live updates delivered over window.__easyblocksCanvasBridge"
           >
             <Palette size={12} />
-            <span>Bridge frames: {bridgeFrames}</span>
+            <span ref={bridgeCountRef}>Bridge frames: 0</span>
           </span>
 
           <span className="eb-studio-status">

@@ -201,7 +201,14 @@ function EasyblocksCanvasInner({
     }
   }, []);
 
-  if (!enabled || !canvasContext) {
+  const meta = canvasContext?.meta;
+  const compiled = canvasContext?.compiled;
+  const renderableDocument = useMemo(
+    () => (compiled && meta ? { renderableContent: compiled, meta } : null),
+    [compiled, meta]
+  );
+
+  if (!enabled || !canvasContext || !renderableDocument) {
     if (loadingFallback !== undefined) {
       return <>{loadingFallback}</>;
     }
@@ -221,7 +228,7 @@ function EasyblocksCanvasInner({
     );
   }
 
-  const { meta, compiled, externalData, components, isEditing } = canvasContext;
+  const { externalData, components, isEditing } = canvasContext;
 
   return (
     <RuntimeStoreContext.Provider value={store}>
@@ -250,10 +257,7 @@ function EasyblocksCanvasInner({
               >
                 <SortableContext items={sortableItems}>
                   <Easyblocks
-                    renderableDocument={{
-                      renderableContent: compiled,
-                      meta,
-                    }}
+                    renderableDocument={renderableDocument}
                     externalData={externalData}
                     components={components}
                   />
@@ -262,10 +266,7 @@ function EasyblocksCanvasInner({
             </div>
           ) : (
             <Easyblocks
-              renderableDocument={{
-                renderableContent: compiled,
-                meta,
-              }}
+              renderableDocument={renderableDocument}
               externalData={externalData}
               components={components}
             />

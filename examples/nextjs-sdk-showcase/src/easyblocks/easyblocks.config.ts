@@ -25,6 +25,7 @@ import { twoCardsComponentDefinition } from "./components/TwoCards/TwoCards.defi
 import { videoComponentDefinition } from "./components/Video/Video.definition";
 import { mockImageWidget } from "./externalData/mockMedia/mockImageWidget";
 import { pexelsImageWidget } from "./externalData/pexels/pexelsImageWidget";
+import { pexelsVideoWidget } from "./externalData/pexels/pexelsVideoWidget";
 import { productWidget } from "./externalData/product/productWidget";
 import { templates } from "./templates/templates";
 
@@ -69,7 +70,7 @@ export const easyblocksConfig: Config = {
     },
     "@easyblocks/video": {
       type: "external",
-      widgets: [mockVideoWidget],
+      widgets: [mockVideoWidget, pexelsVideoWidget],
     },
     product: {
       type: "external",

@@ -167,11 +167,13 @@ export function PreviewClient() {
           {error}
         </div>
       ) : renderable ? (
-        <Easyblocks
-          renderableDocument={renderable}
-          externalData={externalData}
-          components={easyblocksComponents}
-        />
+        <div className="eb-preview-stage">
+          <Easyblocks
+            renderableDocument={renderable}
+            externalData={externalData}
+            components={easyblocksComponents}
+          />
+        </div>
       ) : (
         <div
           style={{
