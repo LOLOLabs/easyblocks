@@ -49,7 +49,7 @@ export function CanvasClient() {
               marginBottom: 8,
             }}
           >
-            @LOLOLABS/EASYBLOCKS-CANVAS · 29.7 KB RUNTIME
+            @LOLOLABS/EASYBLOCKS-CANVAS · 34.7 KB RUNTIME
           </div>
           <h1
             style={{
@@ -70,10 +70,40 @@ export function CanvasClient() {
             <code>window.parent.__easyblocksCanvasBridge</code>.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <Link href="/studio" className="eb-cta-primary">
+            <Link
+              href="/studio"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "11px 18px",
+                borderRadius: 7,
+                fontSize: 14,
+                fontWeight: 600,
+                background: "#111318",
+                color: "#ffffff",
+                border: "1px solid #111318",
+                textDecoration: "none",
+              }}
+            >
               Mount Inside /studio Iframe →
             </Link>
-            <Link href="/" className="eb-cta-secondary">
+            <Link
+              href="/"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "11px 18px",
+                borderRadius: 7,
+                fontSize: 14,
+                fontWeight: 600,
+                background: "#ffffff",
+                color: "#111318",
+                border: "1px solid #cfccc3",
+                textDecoration: "none",
+              }}
+            >
               Back to Overview
             </Link>
           </div>

@@ -265,11 +265,31 @@ export function StudioWorkspace() {
     const trackedIframes = new WeakSet<HTMLIFrameElement>();
     const countedInitialLoad = new WeakSet<HTMLIFrameElement>();
 
+    const getIframeUrl = (iframe: HTMLIFrameElement): string => {
+      try {
+        return (
+          iframe.contentWindow?.location?.href ||
+          iframe.getAttribute("src") ||
+          ""
+        );
+      } catch {
+        return iframe.getAttribute("src") || "";
+      }
+    };
+
+    const isBlankUrl = (url: string) => !url || url === "about:blank";
+
     const attachIframe = (iframe: HTMLIFrameElement) => {
       if (trackedIframes.has(iframe)) return;
       trackedIframes.add(iframe);
 
       const handleLoad = () => {
+        if (isBlankUrl(getIframeUrl(iframe))) return;
+        if (!countedInitialLoad.has(iframe)) {
+          countedInitialLoad.add(iframe);
+          setIframeLoads((count) => Math.max(count, 1));
+          return;
+        }
         setIframeLoads((count) => count + 1);
       };
       iframe.addEventListener("load", handleLoad);
@@ -277,7 +297,7 @@ export function StudioWorkspace() {
       if (
         !countedInitialLoad.has(iframe) &&
         iframe.contentDocument?.readyState === "complete" &&
-        iframe.getAttribute("src") !== "about:blank"
+        !isBlankUrl(getIframeUrl(iframe))
       ) {
         countedInitialLoad.add(iframe);
         setIframeLoads((count) => Math.max(count, 1));
@@ -622,9 +642,9 @@ export function StudioWorkspace() {
     <div className="eb-studio-shell">
       <div className="eb-studio-bar">
         <div className="eb-studio-group">
-          <Link href="/" className="eb-studio-back">
+          <Link href="/" className="eb-studio-back" title="Back to Overview">
             <ArrowLeft size={13} />
-            <span>Overview</span>
+            <span>Back</span>
           </Link>
 
           <button
@@ -670,19 +690,32 @@ export function StudioWorkspace() {
             role="group"
             aria-label="Switch active document without reloading canvas"
           >
-            {SHOWCASE_PAGES.map((page) => (
-              <button
-                key={page.id}
-                type="button"
-                onClick={() => handleSwitchPage(page.id)}
-                disabled={isBusy}
-                className={`eb-studio-pill${
-                  activeDocId === page.id ? " is-active" : ""
-                }`}
-              >
-                {page.title}
-              </button>
-            ))}
+            {SHOWCASE_PAGES.map((page) => {
+              const shortLabel =
+                page.id === "home"
+                  ? "Nooma"
+                  : page.id === "sections"
+                  ? "Sections"
+                  : page.id === "blank"
+                  ? "Simple"
+                  : page.id === "product"
+                  ? "Product"
+                  : page.title;
+              return (
+                <button
+                  key={page.id}
+                  type="button"
+                  onClick={() => handleSwitchPage(page.id)}
+                  disabled={isBusy}
+                  title={page.title}
+                  className={`eb-studio-pill${
+                    activeDocId === page.id ? " is-active" : ""
+                  }`}
+                >
+                  {shortLabel}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -700,7 +733,7 @@ export function StudioWorkspace() {
               }`}
               title="Dot-grid Studio stage backdrop"
             >
-              Studio Stage
+              Studio
             </button>
             <button
               type="button"
@@ -722,7 +755,7 @@ export function StudioWorkspace() {
             title="Reset active document in IndexedDB & bump documentRevision"
           >
             <RotateCcw size={12} />
-            <span>Reset Revision</span>
+            <span>Reset</span>
           </button>
 
           <button
@@ -733,7 +766,7 @@ export function StudioWorkspace() {
             title="Call window.editorWindowAPI.flushSave()"
           >
             <Save size={12} />
-            <span>Flush Save</span>
+            <span>Save</span>
           </button>
         </div>
 
@@ -756,7 +789,10 @@ export function StudioWorkspace() {
             <span ref={bridgeCountRef}>Bridge frames: 0</span>
           </span>
 
-          <span className="eb-studio-status">
+          <span
+            className="eb-studio-status"
+            title={`${isModified ? "Modified · " : "Clean · "}${statusNote}`}
+          >
             {isModified ? "Modified · " : "Clean · "}
             {statusNote}
           </span>

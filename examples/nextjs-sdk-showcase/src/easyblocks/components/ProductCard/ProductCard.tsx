@@ -15,6 +15,7 @@ const ProductCard = (props: {
     <div style={{ paddingBottom: 24 }} key={product.id}>
       <Link
         href={"/products/" + product.handle}
+        prefetch={false}
         onClick={(e) => e.preventDefault()}
         style={{ color: "inherit", textDecoration: "none", display: "block" }}
       >

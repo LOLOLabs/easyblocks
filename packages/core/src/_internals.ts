@@ -13,6 +13,7 @@ export {
   findComponentDefinition,
   findComponentDefinitionById,
 } from "./compiler/findComponentDefinition";
+export { findExternalsInternal } from "./compiler/public/findResources";
 export { normalize } from "./compiler/normalize";
 export * from "./compiler/parsePath";
 export type { PathInfo } from "./compiler/parsePath";
@@ -40,8 +41,11 @@ export {
 export { createTestCompilationContext, createFormMock } from "./testUtils";
 export * from "./compiler/builtins/$richText/builders";
 export {
+  CanvasStateStore,
   EasyblocksCanvasProvider,
   useEasyblocksCanvasContext,
+  useEasyblocksCanvasStore,
+  useEasyblocksCanvasSelector,
   type EasyblocksCanvasBridge,
   type EasyblocksCanvasBridgePayload,
   type EasyblocksCanvasState,

@@ -30,7 +30,11 @@ import type {
   RenderPlaceholderProps,
 } from "slate-react";
 import { Editable, ReactEditor, Slate, withReact } from "slate-react";
-import { useEasyblocksCanvasContext } from "../../../_internals";
+import {
+  useEasyblocksCanvasSelector,
+  useEasyblocksCanvasStore,
+} from "../../../_internals";
+import { RichTextClient } from "./$richText.client";
 import { Box } from "../../../components/Box/Box";
 import {
   ComponentBuilder,
@@ -71,49 +75,142 @@ interface RichTextProps extends InternalNoCodeComponentProps {
       compiled: RichTextBlockElementCompiledComponentConfig;
     }>
   >;
+  Root?: React.ReactElement<{ children: React.ReactNode }>;
   align: ResponsiveValue<Alignment>;
 }
 
+function isRichTextSliceEmpty(elements: any[] | undefined): boolean {
+  if (!elements || elements.length === 0) return true;
+  if (elements.length > 1) return false;
+  const block = elements[0];
+  if (!block?.elements || block.elements.length === 0) return true;
+  if (block.elements.length > 1) return false;
+  const line = block.elements[0];
+  if (!line?.elements || line.elements.length === 0) return true;
+  return line.elements.every(
+    (part: any) => !part?.value || part.value.length === 0
+  );
+}
+
 function RichTextEditor(props: RichTextProps) {
-  const canvasContext = useEasyblocksCanvasContext();
-  if (!canvasContext) {
+  const path = props.__easyblocks.path;
+  const [forceMountSlate, setForceMountSlate] = useState(false);
+
+  const slice = useEasyblocksCanvasSelector(
+    (state) => {
+      if (!state) {
+        return null;
+      }
+      const richTextConfig: RichTextComponentConfig | undefined =
+        dotNotationGet(state.formValues, path);
+      const isRichTextActive = state.focussedField.some(
+        (f) => f === path || f.startsWith(path + ".")
+      );
+      return {
+        richTextConfig,
+        isRichTextActive,
+        locale: state.locale,
+        locales: state.locales,
+      };
+    },
+    (a, b) => {
+      if (a === b) return true;
+      if (!a || !b) return false;
+      return (
+        a.richTextConfig === b.richTextConfig &&
+        a.isRichTextActive === b.isRichTextActive &&
+        a.locale === b.locale &&
+        a.locales === b.locales
+      );
+    }
+  );
+
+  if (!slice || !slice.richTextConfig || !slice.richTextConfig.elements) {
     return null;
   }
 
-  const richTextConfig: RichTextComponentConfig | undefined = dotNotationGet(
-    canvasContext.formValues,
-    props.__easyblocks.path
-  );
+  const { richTextConfig, isRichTextActive, locale, locales } = slice;
 
-  if (!richTextConfig || !richTextConfig.elements) {
-    return null;
+  // Lazy-mount Slate: idle rich-text blocks render static <RichTextClient> with zero
+  // Slate editors, zero contenteditable nodes, and zero window message listeners.
+  if (!isRichTextActive && !forceMountSlate) {
+    const localizedElements = richTextConfig.elements[locale];
+    const fallbackElements = getFallbackForLocale(
+      richTextConfig.elements,
+      locale,
+      locales
+    );
+    const activeElements = localizedElements ?? fallbackElements;
+    const isFallback =
+      localizedElements === undefined && fallbackElements !== undefined;
+    const isEmpty = isRichTextSliceEmpty(activeElements);
+
+    const handleDoubleClick = (event: React.MouseEvent) => {
+      if (event.detail === 2) {
+        event.preventDefault();
+        setForceMountSlate(true);
+      }
+    };
+
+    if (isEmpty && props.Root) {
+      return (
+        <div
+          onMouseDown={handleDoubleClick}
+          style={{
+            opacity: 0.4,
+            cursor: "inherit",
+            ...(isFallback ? { opacity: 0.3 } : undefined),
+          }}
+        >
+          <props.Root.type {...props.Root.props}>
+            <span>Here goes text content</span>
+          </props.Root.type>
+        </div>
+      );
+    }
+
+    if (props.Root) {
+      return (
+        <div
+          onMouseDown={handleDoubleClick}
+          style={isFallback ? { opacity: 0.5 } : undefined}
+        >
+          <RichTextClient elements={props.elements} Root={props.Root} />
+        </div>
+      );
+    }
   }
 
   return (
     <RichTextEditorInner
       {...props}
-      canvasContext={canvasContext}
       richTextConfig={richTextConfig}
+      isRichTextActive={isRichTextActive}
+      locale={locale}
+      locales={locales}
+      autoEnable={forceMountSlate}
+      onExit={() => {
+        if (!isRichTextActive) {
+          setForceMountSlate(false);
+        }
+      }}
     />
   );
 }
 
 function RichTextEditorInner(
   props: RichTextProps & {
-    canvasContext: NonNullable<ReturnType<typeof useEasyblocksCanvasContext>>;
     richTextConfig: RichTextComponentConfig;
+    isRichTextActive: boolean;
+    locale: string;
+    locales: any;
+    autoEnable?: boolean;
+    onExit?: () => void;
   }
 ) {
-  // const { editorContext } = (window.parent as any).editorWindowAPI;
-
-  const {
-    formValues,
-    locales,
-    locale,
-    focussedField,
-    definitions,
-    components,
-  } = props.canvasContext;
+  const canvasStore = useEasyblocksCanvasStore();
+  const { locale, locales, isRichTextActive } = props;
+  const getLatestState = () => canvasStore?.getSnapshot() ?? null;
 
   // const {
   //   actions,
@@ -199,12 +296,9 @@ function RichTextEditorInner(
    * Whether the content editable is enabled or not. We enable it through double click and disable when
    * the focused field changes to different component than rich text or any of its ancestors.
    */
-  const [isEnabled, setIsEnabled] = useState(false);
+  const [isEnabled, setIsEnabled] = useState(Boolean(props.autoEnable));
   const previousRichTextComponentConfig = useRef<RichTextComponentConfig>();
   const previousCompiledRichText = useRef<RichTextProps>();
-
-  const stringifiedRichTextConfig = JSON.stringify(richTextConfig);
-  const isRichTextActive = focussedField.some((f) => f.startsWith(path));
 
   if (
     !previousRichTextComponentConfig.current ||
@@ -218,10 +312,13 @@ function RichTextEditorInner(
     editor.children = nextEditorValue;
 
     if (isEnabled) {
-      const newEditorSelection = getEditorSelectionFromFocusedFields(
-        focussedField,
-        formValues
-      );
+      const latest = getLatestState();
+      const newEditorSelection = latest
+        ? getEditorSelectionFromFocusedFields(
+            latest.focussedField,
+            latest.formValues
+          )
+        : null;
 
       if (newEditorSelection !== null) {
         Transforms.select(editor, newEditorSelection);
@@ -246,7 +343,7 @@ function RichTextEditorInner(
         unwrapStringNodesContent(editor);
       };
     }
-  }, [editor, isDecorationActive, stringifiedRichTextConfig]);
+  }, [editor, isDecorationActive, richTextConfig]);
 
   useLayoutEffect(() => {
     // When rich text becomes inactive we want to restore all original [data-slate-string] nodes
@@ -264,6 +361,7 @@ function RichTextEditorInner(
       if (!isRichTextActive && isEnabled) {
         setIsEnabled(false);
         lastChangeReason.current = "external";
+        props.onExit?.();
       }
 
       if (!editor.selection) {
@@ -299,7 +397,7 @@ function RichTextEditorInner(
         }
       }
     },
-    [focussedField, isEnabled, isRichTextActive]
+    [isEnabled, isRichTextActive]
   );
 
   useEffect(() => {
@@ -307,7 +405,7 @@ function RichTextEditorInner(
     if (ReactEditor.isFocused(editor) && isDecorationActive) {
       setIsDecorationActive(false);
     }
-  });
+  }, [editor, isDecorationActive]);
 
   useEffect(() => {
     function handleRichTextChanged(event: RichTextChangedEvent) {
@@ -510,7 +608,7 @@ function RichTextEditorInner(
             <ComponentBuilder
               compiled={TextPart.components.TextWrapper[0]}
               path={path}
-              components={components}
+              components={getLatestState()?.components ?? {}}
               passedProps={{
                 __isSelected:
                   leaf.isHighlighted && leaf.highlightType === "textWrapper",
@@ -732,12 +830,14 @@ function RichTextEditorInner(
   // and this is not what we want. Instead we set clipboard data to contain selected content
   // in form of rich text editable component config.
   function handleEditableCopy(event: React.ClipboardEvent) {
+    const latest = getLatestState();
+    if (!latest) return;
     const selectedRichTextComponentConfig = getRichTextComponentConfigFragment(
       richTextConfig,
-      focussedField,
+      latest.focussedField,
       locale,
-      formValues,
-      definitions
+      latest.formValues,
+      latest.definitions
     );
 
     event.clipboardData.setData(
@@ -759,9 +859,11 @@ function RichTextEditorInner(
       // Preventing the default action will also prevent Slate from handling this event on his own.
       event.preventDefault();
 
+      const latestDefs = getLatestState()?.definitions ?? [];
       const nextSlateValue = convertRichTextElementsToEditorValue(
-        duplicateConfig(selectedRichTextComponentConfig, { definitions })
-          .elements[locale]
+        duplicateConfig(selectedRichTextComponentConfig, {
+          definitions: latestDefs,
+        }).elements[locale]
       );
 
       const temporaryEditor = createTemporaryEditor(editor);

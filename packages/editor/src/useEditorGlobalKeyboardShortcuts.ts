@@ -6,7 +6,7 @@ import {
   dotNotationGet,
   preOrderPathComparator,
 } from "@lololabs/easyblocks-utils";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const GLOBAL_SHORTCUTS_KEYS = [
   "Delete",
@@ -22,13 +22,11 @@ const GLOBAL_SHORTCUTS_KEYS = [
 const DATA_TRANSFER_FORMAT = "text/x-shopstory";
 
 function useEditorGlobalKeyboardShortcuts(editorContext: EditorContextType) {
-  useEffect(() => {
-    const {
-      focussedField: focusedFields,
-      actions,
-      disableShortcuts = false,
-    } = editorContext;
+  const editorContextRef = useRef(editorContext);
+  editorContextRef.current = editorContext;
+  const disableShortcuts = Boolean(editorContext.disableShortcuts);
 
+  useEffect(() => {
     if (disableShortcuts) {
       return;
     }
@@ -37,6 +35,9 @@ function useEditorGlobalKeyboardShortcuts(editorContext: EditorContextType) {
       if (isTargetInputElement(event.target)) {
         return;
       }
+
+      const { focussedField: focusedFields, actions } =
+        editorContextRef.current;
 
       if (!isGlobalShortcut(event) || !isAnyFieldSelected(focusedFields)) {
         return;
@@ -54,11 +55,13 @@ function useEditorGlobalKeyboardShortcuts(editorContext: EditorContextType) {
     }
 
     function handleCopy(event: ClipboardEvent): void {
+      const ctx = editorContextRef.current;
+      const focusedFields = ctx.focussedField;
       if (!canHandleCopyPaste(focusedFields, event)) {
         return;
       }
 
-      const configs = getConfigsToCopy(focusedFields, editorContext);
+      const configs = getConfigsToCopy(focusedFields, ctx);
 
       event.preventDefault();
       event.clipboardData?.setData(
@@ -68,11 +71,13 @@ function useEditorGlobalKeyboardShortcuts(editorContext: EditorContextType) {
     }
 
     function handleCut(event: ClipboardEvent): void {
+      const ctx = editorContextRef.current;
+      const focusedFields = ctx.focussedField;
       if (!canHandleCopyPaste(focusedFields, event)) {
         return;
       }
 
-      const configs = getConfigsToCopy(focusedFields, editorContext);
+      const configs = getConfigsToCopy(focusedFields, ctx);
 
       event.preventDefault();
       event.clipboardData?.setData(
@@ -80,10 +85,12 @@ function useEditorGlobalKeyboardShortcuts(editorContext: EditorContextType) {
         JSON.stringify(configs)
       );
 
-      actions.removeItems(focusedFields);
+      ctx.actions.removeItems(focusedFields);
     }
 
     function handlePaste(event: ClipboardEvent): void {
+      const ctx = editorContextRef.current;
+      const focusedFields = ctx.focussedField;
       if (!canHandleCopyPaste(focusedFields, event)) {
         return;
       }
@@ -99,7 +106,7 @@ function useEditorGlobalKeyboardShortcuts(editorContext: EditorContextType) {
 
         const data = Array.isArray(parsedData) ? parsedData : [parsedData];
 
-        actions.pasteItems(data);
+        ctx.actions.pasteItems(data);
         event.preventDefault();
       } catch (e) {
         console.error(e);
@@ -118,7 +125,7 @@ function useEditorGlobalKeyboardShortcuts(editorContext: EditorContextType) {
       window.document.removeEventListener("cut", handleCut);
       window.document.removeEventListener("paste", handlePaste);
     };
-  });
+  }, [disableShortcuts]);
 }
 
 const INTERACTIVE_ROLES = new Set([

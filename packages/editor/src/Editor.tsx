@@ -16,7 +16,6 @@ import {
   buildEntry,
   compileInternal,
   createCompilationContext,
-  findExternals,
   getDefaultLocale,
   mergeCompilationMeta,
   normalize,
@@ -47,6 +46,7 @@ import {
   componentPickerClosed,
   duplicateConfig,
   findComponentDefinitionById,
+  findExternalsInternal,
   parsePath,
   traverseComponents,
 } from "@lololabs/easyblocks-core/_internals";
@@ -78,6 +78,7 @@ import { EditorIframe } from "./EditorIframe";
 import { EditorSidebar } from "./EditorSidebar";
 import { EditorTopBar, TOP_BAR_HEIGHT } from "./EditorTopBar";
 import { ModalPicker } from "./ModalPicker";
+import { reconcile } from "./paste/reconcile";
 import { TemplateModal } from "./TemplateModal";
 import {
   duplicateItems,
@@ -440,13 +441,28 @@ function useBuiltContent(
      * that were added at any point will be available later.
      *
      */
+    let cachedNormalized: NoCodeComponentEntry | null = null;
+
     return buildEntry({
       entry: rawContent,
       config,
       locale: compilationContext.contextParams.locale,
       externalData,
       compiler: {
-        findExternals,
+        findExternals: () => {
+          const normalized =
+            cachedNormalized ??
+            normalize(
+              normalizeInput(rawContent),
+              editorContext,
+              compilationCache
+            );
+          return findExternalsInternal(
+            normalized,
+            editorContext,
+            compilationCache
+          );
+        },
         validate,
         compile: (content) => {
           let resultMeta: CompilationMetadata = {
@@ -462,7 +478,12 @@ function useBuiltContent(
             },
           };
 
-          const normalizedContent = normalizeInput(content);
+          const normalizedContent = normalize(
+            normalizeInput(content),
+            editorContext,
+            compilationCache
+          );
+          cachedNormalized = normalizedContent;
 
           const { meta, ...rest } = compileInternal(
             normalizedContent,
@@ -828,13 +849,52 @@ const EditorContent = memo(
         },
         insertItem: ({ name, index, block }) => {
           actions.runChange(() => {
+            const segments = name.split(".");
+            let parentEntry: NoCodeComponentEntry | undefined;
+            let fieldName: string | undefined;
+
+            if (segments.length === 1) {
+              parentEntry = form.values as NoCodeComponentEntry | undefined;
+              fieldName = segments[0];
+            } else {
+              const directParent = dotNotationGet(
+                form.values,
+                segments.slice(0, -1).join(".")
+              );
+              if (
+                directParent &&
+                typeof directParent === "object" &&
+                "_component" in directParent
+              ) {
+                parentEntry = directParent as NoCodeComponentEntry;
+                fieldName = segments[segments.length - 1];
+              } else {
+                parentEntry = (
+                  segments.length === 2
+                    ? form.values
+                    : dotNotationGet(
+                        form.values,
+                        segments.slice(0, -2).join(".")
+                      )
+                ) as NoCodeComponentEntry | undefined;
+                fieldName = segments[segments.length - 2];
+              }
+            }
+
+            const duplicated = duplicateConfig(block, compilationContext);
+            const reconciled =
+              parentEntry?._component && fieldName
+                ? reconcile({
+                    context: compilationContext,
+                    templateId: parentEntry._component,
+                    fieldName,
+                  })(duplicated)
+                : duplicated;
+
             form.mutators.insert(
               name,
               index,
-              normalize(
-                duplicateConfig(block, compilationContext),
-                compilationContext
-              )
+              normalize(reconciled, compilationContext)
             );
 
             return [`${name}.${index}`];
@@ -873,35 +933,20 @@ const EditorContent = memo(
           // When multiple fields are selected, the update could probably invoke `form.change` multiple times.
           // To avoid multiple rerenders, we batch them to trigger single update.
           form.finalForm.batch(() => {
-            // This shallow copy of `focussedField` array is SUPER IMPORTANT!
-            // Here is why...
-            //
-            // We invoke `configChangeCallback`, but since we are in batch, changes made to form state won't notify
-            // any listeners that there were any changes. This means `window.editorWindowAPI.onUpdate` won't be invoked.
-            //
-            // Next, update of `focussedField` is going to be queued up. React's heuristics will treat this update
-            // as update with high priority and synchronously rerender. `EditorContent` is going to rerender with updated
-            // `focussedField` state, but also with updated `editableData` because it's a result of **getter**!
-            // `useEffect` that is responsible for invoking `window.editorWindowAPI.onUpdate` will receive new dependencies,
-            // save them as the the latest, but it won't be immediately invoked after component have returned.
-            // Then the batch ends and all form listeners are going to be notified. `EditorContent` will rerender again,
-            // but `editableData` and `focussedField` are the same! `useEffect` will be invoked again, it will compare its dependencies
-            // and finds that the haven't changed.
-            //
-            // Making a shallow copy of `focussedField` will make the second invocation of `useEffect` different from the first
-            // triggered by calling `setFocussedField`.
-            setFocussedField((focussedField) => {
-              const fieldsToFocus = configChangeCallback() ?? [
-                ...focussedField,
-              ];
+            const fieldsToFocus = configChangeCallback();
 
+            if (fieldsToFocus !== undefined) {
+              setFocussedField(fieldsToFocus);
               push({
                 config: form.values,
                 focussedField: fieldsToFocus,
               });
-
-              return fieldsToFocus;
-            });
+            } else {
+              push({
+                config: form.values,
+                focussedField: focussedFieldRef.current,
+              });
+            }
 
             /* Send content change event to canvas to notify it about the change */
             shopstoryCanvasIframe.current?.contentWindow?.postMessage(
@@ -1518,7 +1563,11 @@ const EditorContent = memo(
 
                 {isEditing && (
                   <SidebarContainer ref={sidebarNodeRef}>
-                    <EditorSidebar focussedField={focussedField} form={form} />
+                    <EditorSidebar
+                      focussedField={focussedField}
+                      form={form}
+                      formValues={editableData}
+                    />
                   </SidebarContainer>
                 )}
 

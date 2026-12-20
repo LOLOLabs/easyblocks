@@ -353,7 +353,7 @@ export function PackagesLabClient() {
                           ["white", Colors.white],
                           ["black10", Colors.black10],
                           ["black40", Colors.black40],
-                          ["black100", Colors.black100],
+                          ["blue50", Colors.blue50],
                           ["purple", Colors.purple],
                           ["red", Colors.red],
                         ].map(([name, val]) => (

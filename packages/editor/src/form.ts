@@ -154,7 +154,11 @@ export class Form<
    * @param value
    */
   change(name: string, value?: any) {
-    if (process.env.NODE_ENV === "development") {
+    if (
+      process.env.NODE_ENV === "development" &&
+      typeof window !== "undefined" &&
+      (window as any).__EASYBLOCKS_DEBUG_FORM__
+    ) {
       console.groupCollapsed("Change to", name === "" ? '""' : `"${name}"`);
       console.log("Old config", this.values);
       console.log("Old value", dotNotationGet(this.values, name));

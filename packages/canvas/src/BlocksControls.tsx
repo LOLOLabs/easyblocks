@@ -71,6 +71,39 @@ const DroppablePlaceholder = memo(function DroppablePlaceholder({
   );
 });
 
+function getParentPathInfo(path: string): {
+  parentPath: string;
+  parentFieldName: string;
+} {
+  const parts = path.split(".");
+  if (parts.length < 2) {
+    return { parentPath: "", parentFieldName: parts[0] ?? "" };
+  }
+  const lastPart = parts[parts.length - 1];
+  const isIndexed = /^\d+$/.test(lastPart);
+  if (isIndexed) {
+    return {
+      parentFieldName: parts[parts.length - 2] ?? "",
+      parentPath: parts.slice(0, -2).join("."),
+    };
+  }
+  return {
+    parentFieldName: lastPart,
+    parentPath: parts.slice(0, -1).join("."),
+  };
+}
+
+function getAtPath(obj: any, path: string): any {
+  if (!path) return obj;
+  const parts = path.split(".");
+  let cur = obj;
+  for (let i = 0; i < parts.length; i++) {
+    if (cur == null) return undefined;
+    cur = cur[parts[i]];
+  }
+  return cur;
+}
+
 const BlocksControls = memo(function BlocksControls({
   children,
   path,
@@ -104,21 +137,16 @@ const BlocksControls = memo(function BlocksControls({
   useUpdateFramePosition(node, Boolean(disabled) || !isActive);
 
   const formValues = store?.snapshot.formValues;
-  const entryPathParseResult = useMemo(() => {
-    if (!formValues) return null;
-    try {
-      return parsePath(path, { values: formValues });
-    } catch {
-      return null;
-    }
-  }, [formValues, path]);
-
-  const parentTemplateId = entryPathParseResult?.parent?.templateId;
-  const parentFieldName = entryPathParseResult?.parent?.fieldName;
-
-  const entryComponentDefinition = parentTemplateId
+  const { parentPath, parentFieldName } = useMemo(
+    () => getParentPathInfo(path),
+    [path]
+  );
+  const parentComponentId = formValues
+    ? getAtPath(formValues, parentPath)?._component
+    : undefined;
+  const entryComponentDefinition = parentComponentId
     ? meta.vars.definitions.components.find(
-        (c: any) => c.id === parentTemplateId
+        (c: any) => c.id === parentComponentId
       )
     : undefined;
 

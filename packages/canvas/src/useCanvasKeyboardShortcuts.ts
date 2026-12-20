@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import type { NoCodeComponentEntry } from "@lololabs/easyblocks-core";
 import { duplicateConfig } from "@lololabs/easyblocks-core/_internals";
+import type { CanvasRuntimeStore } from "./CanvasRuntimeStore";
 
 const GLOBAL_SHORTCUT_KEYS = new Set([
   "Delete",
@@ -53,15 +53,14 @@ function dotGet(obj: any, path: string): any {
 }
 
 export function useCanvasKeyboardShortcuts(
-  focussedField: string[],
-  formValues: NoCodeComponentEntry,
-  definitions: any,
+  store: CanvasRuntimeStore,
   disableShortcuts: boolean
 ) {
   useEffect(() => {
     if (disableShortcuts) return;
 
     const handleKeydown = (event: KeyboardEvent) => {
+      const { focussedField } = store.snapshot;
       const isMod = event.metaKey || event.ctrlKey;
       if (isMod && event.key.toLowerCase() === "z") {
         if (isTargetInputElement(event.target)) return;
@@ -132,6 +131,7 @@ export function useCanvasKeyboardShortcuts(
     };
 
     const canHandleClipboard = (event: ClipboardEvent) => {
+      const { focussedField } = store.snapshot;
       const notInInput =
         !isTargetInputElement(event.target) &&
         !isTargetInputElement(document.activeElement);
@@ -142,12 +142,14 @@ export function useCanvasKeyboardShortcuts(
       );
     };
 
-    const getConfigs = () =>
-      [...focussedField]
+    const getConfigs = () => {
+      const { focussedField, formValues, definitions } = store.snapshot;
+      return [...focussedField]
         .sort(preOrderPathComparator)
         .map((p) =>
           duplicateConfig(dotGet(formValues, p), { definitions } as any)
         );
+    };
 
     const handleCopy = (event: ClipboardEvent) => {
       if (!canHandleClipboard(event)) return;
@@ -160,6 +162,7 @@ export function useCanvasKeyboardShortcuts(
 
     const handleCut = (event: ClipboardEvent) => {
       if (!canHandleClipboard(event)) return;
+      const { focussedField } = store.snapshot;
       event.preventDefault();
       event.clipboardData?.setData(
         DATA_TRANSFER_FORMAT,
@@ -201,5 +204,5 @@ export function useCanvasKeyboardShortcuts(
       window.document.removeEventListener("cut", handleCut);
       window.document.removeEventListener("paste", handlePaste);
     };
-  }, [definitions, disableShortcuts, focussedField, formValues]);
+  }, [store, disableShortcuts]);
 }

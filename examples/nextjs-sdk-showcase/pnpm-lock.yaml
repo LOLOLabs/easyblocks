@@ -4,6 +4,14 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@lololabs/easyblocks-canvas': file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz
+  '@lololabs/easyblocks-core': file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz
+  '@lololabs/easyblocks-design-system': file:../../dist-packages/lololabs-easyblocks-design-system-1.0.0.tgz
+  '@lololabs/easyblocks-editor': file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz
+  '@lololabs/easyblocks-reduce-css-calc': file:../../dist-packages/lololabs-easyblocks-reduce-css-calc-1.0.0.tgz
+  '@lololabs/easyblocks-utils': file:../../dist-packages/lololabs-easyblocks-utils-1.0.0.tgz
+
 importers:
 
   .:
@@ -355,20 +363,14 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@lololabs/easyblocks-canvas@file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz':
-    resolution: {integrity: sha512-dlnsQwgx0NZcUhMmNqfbZVZlQg75bEqaub5AnmJQChrFKEQ1A2kkR+/LRQNAwCN3IyKKgKsOle3XgD9+J54RZQ==, tarball: file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz}
+    resolution: {integrity: sha512-sai29w67zNRvTGMmZzd48+5kzrLzy09KD1yljdNnd+8SOzn4YwuX0UiWgKwSpJsJaqQEaV/fZuC6y9j630RD3w==, tarball: file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
 
-  '@lololabs/easyblocks-core@1.0.0':
-    resolution: {integrity: sha512-Hgr5eAWov72NRlLgSRW9H0XRi/1eyGX/3lsWh4elQQP+s2po7VU8D2pFnXymZNJKKPUGfF5U1j+nvP6oSKeKbw==}
-    peerDependencies:
-      react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
-      react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
-
   '@lololabs/easyblocks-core@file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz':
-    resolution: {integrity: sha512-keBMqJhi5nEdUH2KQBVVKc3mCNCMEwglsTR7caI5sRa+FnN5MNIEpp3HBMC76NOjHM4c1KGlVhXyNvkIccJUhg==, tarball: file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz}
+    resolution: {integrity: sha512-uNtL0jQoq2grF9Cib7HAJkmTJZB84xQ8FpyRk72Bmi9n3JKJuwVWhdsHF/jo7NIHaISOHlXOpQosc8MwW/S0vg==, tarball: file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
@@ -382,7 +384,7 @@ packages:
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
 
   '@lololabs/easyblocks-editor@file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz':
-    resolution: {integrity: sha512-p9yHFEgT+B4nmVBEf2OWwSHzDEH+b43hwRZMzBy/H34KRF2xJshFtWCS1efDss5i2mYNfn31mLYzn6nVijz3bw==, tarball: file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz}
+    resolution: {integrity: sha512-n3nYx9bpIy/hE0YclQvvDj8GakngNiUiDdg8E/X2NEKY2l+yIC4711Cdmh0G6h1znvOmmXHOAxKR2PdW6P+9pA==, tarball: file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
@@ -393,7 +395,7 @@ packages:
     version: 1.0.0
 
   '@lololabs/easyblocks-utils@file:../../dist-packages/lololabs-easyblocks-utils-1.0.0.tgz':
-    resolution: {integrity: sha512-5AYS2chbr/c68aKrOLhDe5Z2hS9SRnunFyObHto6Oz+eXVtKsydSxtjDEweOY2njlJ4GSeKa9RCsmIALCBYajQ==, tarball: file:../../dist-packages/lololabs-easyblocks-utils-1.0.0.tgz}
+    resolution: {integrity: sha512-5Y3cucyG4wy0g+S53ts8dgved9XHSbGtiND/EmmdFW2D1vI1KmJuaatcW/XioxkjrsQuU1/qPH9UPMEajhiCgw==, tarball: file:../../dist-packages/lololabs-easyblocks-utils-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
@@ -1700,26 +1702,9 @@ snapshots:
       '@babel/runtime': 7.29.20
       '@dnd-kit/core': 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dnd-kit/sortable': 7.0.2(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@lololabs/easyblocks-core': 1.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@lololabs/easyblocks-core': file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-    transitivePeerDependencies:
-      - '@types/react'
-
-  '@lololabs/easyblocks-core@1.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@babel/runtime': 7.29.20
-      '@stitches/core': 1.2.8
-      js-xxhash: 4.0.0
-      lodash: 4.18.1
-      postcss-value-parser: 3.3.1
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      react-textarea-autosize: 8.5.9(@types/react@19.3.4)(react@19.3.1)
-      slate: 0.77.2
-      slate-react: 0.77.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(slate@0.77.2)
-      type-fest: 3.13.1
-      zod: 3.25.76
     transitivePeerDependencies:
       - '@types/react'
 
@@ -1769,7 +1754,7 @@ snapshots:
       '@dnd-kit/core': 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dnd-kit/sortable': 7.0.2(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@emotion/is-prop-valid': 1.4.0
-      '@lololabs/easyblocks-core': 1.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@lololabs/easyblocks-core': file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@popperjs/core': 2.11.8
       '@radix-ui/react-dropdown-menu': 2.3.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-icons': 1.3.2(react@19.3.1)

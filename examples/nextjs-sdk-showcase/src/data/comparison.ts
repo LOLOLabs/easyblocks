@@ -45,8 +45,8 @@ export const SDK_IMPROVEMENTS: SdkImprovement[] = [
   {
     id: "standalone-canvas",
     category: "Canvas Architecture",
-    title: "Dedicated 29.7 KB Standalone Canvas Package",
-    metric: "29.7 KB · Zero Editor Deps",
+    title: "Dedicated 34.7 KB Standalone Canvas Package",
+    metric: "34.7 KB · Zero Editor Deps",
     beforeLabel: "Original / Swell Easyblocks",
     beforeDetail:
       "Re-using <EasyblocksEditor /> on the canvas route forced the iframe to download the entire editor UI, styled-components, final-form, and sidebar widgets.",
@@ -129,7 +129,7 @@ export const SDK_IMPROVEMENTS: SdkImprovement[] = [
     afterDetail:
       "Bundles @easyblocks/design-system inside @lololabs/easyblocks-editor, supports React 19 safely (unstable_batchedUpdates guard), and passes NodeNext & Bundler typechecking.",
     sdkApi: "peerDependencies: React 16–19",
-    demoRoute: "/",
+    demoRoute: "/packages",
     demoLabel: "View Package Specs",
   },
   {

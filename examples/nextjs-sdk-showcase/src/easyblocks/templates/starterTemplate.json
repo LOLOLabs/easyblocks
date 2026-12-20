@@ -307,6 +307,56 @@
                       }
                     ]
                   }
+                ],
+                "de-DE": [
+                  {
+                    "_id": "e7748705-f893-4891-8f70-026e9a2fb024",
+                    "_component": "@easyblocks/rich-text-block-element",
+                    "type": "paragraph",
+                    "elements": [
+                      {
+                        "_id": "3e261432-fed5-4c38-bb71-2a53467ad45b",
+                        "_component": "@easyblocks/rich-text-line-element",
+                        "elements": [
+                          {
+                            "_id": "edfb44af-2dda-44ab-b8e1-54eb4f9be7d8",
+                            "_component": "@easyblocks/rich-text-part",
+                            "value": "Mach es dir bequem",
+                            "font": {
+                              "$res": true,
+                              "xl": {
+                                "value": {
+                                  "$res": true,
+                                  "sm": {
+                                    "fontSize": 36,
+                                    "fontFamily": "test-national-2",
+                                    "lineHeight": 1.2,
+                                    "fontWeight": 700
+                                  },
+                                  "md": {
+                                    "fontSize": 48,
+                                    "fontFamily": "test-national-2",
+                                    "lineHeight": 1.2,
+                                    "fontWeight": 700
+                                  }
+                                },
+                                "tokenId": "heading1"
+                              }
+                            },
+                            "color": {
+                              "$res": true,
+                              "xl": {
+                                "value": "#252525",
+                                "tokenId": "grey_05",
+                                "widgetId": "@easyblocks/color"
+                              }
+                            },
+                            "TextWrapper": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
                 ]
               },
               "align": {

@@ -53,6 +53,7 @@ export function PreviewClient() {
 
     loadAndCompile().catch((err) => {
       if (!cancelled) {
+        setRenderable(null);
         setError(
           err instanceof Error ? err.message : "Failed to build document"
         );

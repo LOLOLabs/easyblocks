@@ -3,7 +3,7 @@ import { dotNotationGet } from "@lololabs/easyblocks-utils";
 import React, { ReactElement } from "react";
 import { InternalNoCodeComponentProps } from "../../../components/ComponentBuilder/ComponentBuilder";
 import { InlineTextarea } from "./InlineTextarea";
-import { useEasyblocksCanvasContext } from "../../../_internals";
+import { useEasyblocksCanvasSelector } from "../../../_internals";
 
 type TextProps = {
   value: string | undefined;
@@ -17,16 +17,27 @@ function TextEditor(props: TextProps) {
     __easyblocks: { path, runtime },
   } = props;
 
-  const canvasContext = useEasyblocksCanvasContext();
+  const valuePath = `${path}.value`;
+  const slice = useEasyblocksCanvasSelector(
+    (state) => {
+      if (!state) {
+        return { ready: false as const, configValue: undefined };
+      }
+      return {
+        ready: true as const,
+        configValue: dotNotationGet(state.formValues, valuePath),
+      };
+    },
+    (a, b) => a.ready === b.ready && a.configValue === b.configValue
+  );
 
-  if (!canvasContext) {
+  if (!slice.ready) {
     return null;
   }
-  const { formValues } = canvasContext;
 
-  const valuePath = `${path}.value`;
-  const configValue = dotNotationGet(formValues, valuePath);
-  const isLocalTextReference = Boolean(configValue?.id?.startsWith("local."));
+  const isLocalTextReference = Boolean(
+    slice.configValue?.id?.startsWith("local.")
+  );
 
   return (
     <Text.type {...Text.props} as={"div"}>
