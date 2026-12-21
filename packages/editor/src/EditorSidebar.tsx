@@ -13,6 +13,7 @@ import { Form } from "./form";
 interface EditorSidebarProps {
   focussedField: string[];
   form: Form;
+  formValues?: any;
 }
 
 const Error = styled.div`
@@ -27,8 +28,9 @@ const Error = styled.div`
 `;
 
 export const EditorSidebar = memo((props: EditorSidebarProps) => {
-  const { focussedField, form } = props;
+  const { focussedField, form, formValues } = props;
   const editorContext = useEditorContext();
+  const effectiveValues = formValues ?? form.values;
 
   const error = useMemo(() => {
     if (focussedField.length === 1) {
@@ -37,14 +39,25 @@ export const EditorSidebar = memo((props: EditorSidebarProps) => {
         editorContext.compiledComponentConfig,
         path
       );
-      const editableComponent = dotNotationGet(form.values, path);
+      const editableComponent = dotNotationGet(effectiveValues, path);
       if (compiledComponent?._component === "@easyblocks/missing-component") {
         return `Can’t find definition for component: ${editableComponent._component} in your project. Please contact your developers to resolve this issue.`;
       }
     }
 
     return "";
-  }, [editorContext.compiledComponentConfig, focussedField, form.values]);
+  }, [editorContext.compiledComponentConfig, focussedField, effectiveValues]);
+
+  const focusedCompiledFields = useMemo(() => {
+    if (focussedField.length === 0) {
+      const root: any = editorContext.compiledComponentConfig;
+      return root?.__editing?.fields;
+    }
+    return focussedField.map((p) => {
+      const c: any = dotNotationGet(editorContext.compiledComponentConfig, p);
+      return c?.__editing?.fields;
+    });
+  }, [editorContext.compiledComponentConfig, focussedField]);
 
   const mergedFields = useMemo(() => {
     const areMultipleFieldsSelected = focussedField.length > 1;
@@ -58,7 +71,8 @@ export const EditorSidebar = memo((props: EditorSidebarProps) => {
           fields: fieldsPerFocusedField,
         })
       : fieldsPerFocusedField.flat();
-  }, [editorContext, focussedField]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusedCompiledFields, focussedField, editorContext]);
 
   return (
     <>

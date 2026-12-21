@@ -63,13 +63,46 @@ const DroppablePlaceholder = memo(function DroppablePlaceholder({
       data-direction={direction}
       data-position={position}
       data-insert-pos={isInsertingBefore ? "before" : "after"}
-      className={classes.dropPlaceholder().className}
+      className={classes.dropPlaceholderClassName}
       ref={setNodeRef}
       {...attributes}
       {...listeners}
     />
   );
 });
+
+function getParentPathInfo(path: string): {
+  parentPath: string;
+  parentFieldName: string;
+} {
+  const parts = path.split(".");
+  if (parts.length < 2) {
+    return { parentPath: "", parentFieldName: parts[0] ?? "" };
+  }
+  const lastPart = parts[parts.length - 1];
+  const isIndexed = /^\d+$/.test(lastPart);
+  if (isIndexed) {
+    return {
+      parentFieldName: parts[parts.length - 2] ?? "",
+      parentPath: parts.slice(0, -2).join("."),
+    };
+  }
+  return {
+    parentFieldName: lastPart,
+    parentPath: parts.slice(0, -1).join("."),
+  };
+}
+
+function getAtPath(obj: any, path: string): any {
+  if (!path) return obj;
+  const parts = path.split(".");
+  let cur = obj;
+  for (let i = 0; i < parts.length; i++) {
+    if (cur == null) return undefined;
+    cur = cur[parts[i]];
+  }
+  return cur;
+}
 
 const BlocksControls = memo(function BlocksControls({
   children,
@@ -104,21 +137,16 @@ const BlocksControls = memo(function BlocksControls({
   useUpdateFramePosition(node, Boolean(disabled) || !isActive);
 
   const formValues = store?.snapshot.formValues;
-  const entryPathParseResult = useMemo(() => {
-    if (!formValues) return null;
-    try {
-      return parsePath(path, { values: formValues });
-    } catch {
-      return null;
-    }
-  }, [formValues, path]);
-
-  const parentTemplateId = entryPathParseResult?.parent?.templateId;
-  const parentFieldName = entryPathParseResult?.parent?.fieldName;
-
-  const entryComponentDefinition = parentTemplateId
+  const { parentPath, parentFieldName } = useMemo(
+    () => getParentPathInfo(path),
+    [path]
+  );
+  const parentComponentId = formValues
+    ? getAtPath(formValues, parentPath)?._component
+    : undefined;
+  const entryComponentDefinition = parentComponentId
     ? meta.vars.definitions.components.find(
-        (c: any) => c.id === parentTemplateId
+        (c: any) => c.id === parentComponentId
       )
     : undefined;
 
@@ -288,7 +316,7 @@ const BlocksControls = memo(function BlocksControls({
         }
         data-direction={direction}
         data-insert-pos={isInsertingBefore ? "before" : "after"}
-        className={classes.wrapper().className}
+        className={classes.wrapperClassName}
         ref={handleBlockRef}
         onClick={focusOnBlock}
         {...sortable.attributes}
@@ -393,8 +421,8 @@ export function TypePlaceholder(props: {
   const appearance = props.appearance ??
     DEFAULT_APPEARANCE_BY_TYPE[props.type] ?? {
       label: "Add",
-      width: 160,
-      height: 50,
+      width: 50,
+      aspectRatio: 1,
     };
 
   const boxStyle: React.CSSProperties = {
@@ -405,13 +433,11 @@ export function TypePlaceholder(props: {
     boxStyle.height = `${appearance.height}px`;
   } else if (appearance.aspectRatio) {
     boxStyle.paddingBottom = `${(1 / appearance.aspectRatio) * 100}%`;
-  } else {
-    boxStyle.height = "64px";
   }
 
   return (
     <div
-      className={classes.placeholderRoot().className}
+      className={classes.placeholderRootClassName}
       style={{ width: appearance.width ? `${appearance.width}px` : "auto" }}
       ref={setDroppableNodeRef}
       {...attributes}
@@ -419,7 +445,7 @@ export function TypePlaceholder(props: {
     >
       <div style={boxStyle} />
       <div
-        className={classes.placeholderContent().className}
+        className={classes.placeholderContentClassName}
         data-draggable-over={isOver}
         data-draggable-dragging={active !== null}
         onClick={(e) => {
@@ -427,7 +453,22 @@ export function TypePlaceholder(props: {
           props.onClick();
         }}
       >
-        + {appearance.label || "Add"}
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 15 15"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ color: "#2296fe" }}
+        >
+          <path
+            d="M8 2.75C8 2.47386 7.77614 2.25 7.5 2.25C7.22386 2.25 7 2.47386 7 2.75V7H2.75C2.47386 7 2.25 7.22386 2.25 7.5C2.25 7.77614 2.47386 8 2.75 8H7V12.25C7 12.5261 7.22386 12.75 7.5 12.75C7.77614 12.75 8 12.5261 8 12.25V8H12.25C12.5261 8 12.75 7.77614 12.75 7.5C12.75 7.22386 12.5261 7 12.25 7H8V2.75Z"
+            fill="currentColor"
+            fillRule="evenodd"
+            clipRule="evenodd"
+          />
+        </svg>
+        {appearance.label && <span>&nbsp;&nbsp;{appearance.label}</span>}
       </div>
     </div>
   );

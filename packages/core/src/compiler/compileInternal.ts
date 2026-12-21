@@ -20,7 +20,11 @@ export function compileInternal(
   compilationContext: CompilationContextType,
   cache = new CompilationCache()
 ): CompileInternalReturnType {
-  const normalizedConfig = normalize(configComponent, compilationContext);
+  const normalizedConfig = normalize(
+    configComponent,
+    compilationContext,
+    cache
+  );
 
   const meta: CompilationMetadata = {
     vars: {

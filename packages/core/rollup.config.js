@@ -31,6 +31,17 @@ const getPlugins = (stat, isFullBundle = false) => {
       exclude: [/(node_modules|(editor|compiler)\/dist)/],
       babelHelpers: "runtime",
     }),
+    {
+      name: "resolve-reduce-css-calc-esm",
+      resolveId(source) {
+        if (source === "@lololabs/easyblocks-reduce-css-calc") {
+          const baseDir =
+            typeof __dirname !== "undefined" ? __dirname : process.cwd();
+          return path.resolve(baseDir, "../reduce-css-calc/src/index.js");
+        }
+        return null;
+      },
+    },
     nodeResolve({
       extensions,
       browser: isFullBundle, // browser: true for bundled editor, it's important not to add "node" stuff to the editor that is run in the browser

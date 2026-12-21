@@ -92,3 +92,15 @@ test("returns true for deeply equal objects with keys in different order", () =>
     )
   ).toBe(true);
 });
+
+test("handles identical references, nulls, undefined keys, and arrays", () => {
+  const shared = { nested: [1, { x: "a" }] };
+  expect(deepCompare(shared, shared)).toBe(true);
+  expect(deepCompare({ a: 1, b: undefined }, { a: 1 })).toBe(true);
+  expect(deepCompare({ a: 1, b: null }, { a: 1, b: null })).toBe(true);
+  expect(deepCompare({ a: 1, b: null }, { a: 1 })).toBe(false);
+  expect(deepCompare({ arr: [1, 2, 3] }, { arr: [1, 2, 3] })).toBe(true);
+  expect(deepCompare({ arr: [1, 2, 3] }, { arr: [1, 3, 2] })).toBe(false);
+  expect(deepCompare({ arr: [1, 2] }, { arr: [1, 2, 3] })).toBe(false);
+  expect(deepCompare({ n: NaN }, { n: NaN })).toBe(true);
+});

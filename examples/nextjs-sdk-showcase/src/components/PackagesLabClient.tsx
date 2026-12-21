@@ -48,10 +48,10 @@ const CALC_PRESETS = [
 ];
 
 const PATH_PRESETS = [
-  "sections.0.brand.value.en-US",
-  "sections.1.headline.value.en-US",
-  "sections.3.cards.1.title.value.en-US",
-  "sections.2.metric2Value.value.en-US",
+  "data.0._component",
+  "data.0.coverPosition.xl",
+  "data.0.paddingTop.xl.tokenId",
+  "data.1._component",
 ];
 
 export function PackagesLabClient() {
@@ -353,7 +353,7 @@ export function PackagesLabClient() {
                           ["white", Colors.white],
                           ["black10", Colors.black10],
                           ["black40", Colors.black40],
-                          ["black100", Colors.black100],
+                          ["blue50", Colors.blue50],
                           ["purple", Colors.purple],
                           ["red", Colors.red],
                         ].map(([name, val]) => (

@@ -60,7 +60,9 @@ const shouldForwardProp: ShouldForwardProp<"web"> = (propName, target) => {
 
 const builtinWidgets: EasyblocksParentProps["widgets"] = {
   color: ColorTokenWidget,
+  "@easyblocks/color": ColorTokenWidget,
   space: SpaceTokenWidget,
+  "@easyblocks/space": SpaceTokenWidget,
   "@easyblocks/document-data": DocumentDataWidgetComponent as any,
 };
 

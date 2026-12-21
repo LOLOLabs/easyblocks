@@ -6,6 +6,8 @@ import {
 import { SetRequired } from "type-fest";
 import { CompilationCache } from "./CompilationCache";
 import { compileInternal } from "./compileInternal";
+import { getSchemaDefinition } from "./definitions";
+import { normalize } from "./normalize";
 import {
   InternalRenderableComponentDefinition,
   CompilationContextType,
@@ -262,8 +264,59 @@ test("change of schema prop value of nested component triggers only recompilatio
     cache
   );
 
-  expect(cacheEntryComponent3).toEqual(cache.get("xxx"));
-  expect(cacheEntryComponent2).toEqual(cache.get("yyy"));
+  const updatedEntry3 = cache.get("xxx")!;
+  const updatedEntry2 = cache.get("yyy")!;
+
+  expect(updatedEntry3.values).toEqual(cacheEntryComponent3!.values);
+  expect(updatedEntry3.valuesAfterAuto).toBe(
+    cacheEntryComponent3!.valuesAfterAuto
+  );
+  expect(updatedEntry3.compiledValues).toBe(
+    cacheEntryComponent3!.compiledValues
+  );
+  expect(updatedEntry3.contextProps).toBe(cacheEntryComponent3!.contextProps);
+  expect(updatedEntry3.editingContextProps).toBe(
+    cacheEntryComponent3!.editingContextProps
+  );
+  expect(updatedEntry3.compiledConfig.props).toBe(
+    cacheEntryComponent3!.compiledConfig.props
+  );
+  expect(updatedEntry3.compiledConfig.styled).toBe(
+    cacheEntryComponent3!.compiledConfig.styled
+  );
+  expect(updatedEntry3.compiledConfig).not.toBe(
+    cacheEntryComponent3!.compiledConfig
+  );
+  expect(
+    (
+      (
+        updatedEntry3.compiledConfig.components
+          .Component[0] as CompiledComponentConfig
+      ).components.Component[0] as CompiledComponentConfig
+    ).props.prop1
+  ).toBe("Another test");
+
+  expect(updatedEntry2.values).toEqual(cacheEntryComponent2!.values);
+  expect(updatedEntry2.valuesAfterAuto).toBe(
+    cacheEntryComponent2!.valuesAfterAuto
+  );
+  expect(updatedEntry2.compiledValues).toBe(
+    cacheEntryComponent2!.compiledValues
+  );
+  expect(updatedEntry2.contextProps).toBe(cacheEntryComponent2!.contextProps);
+  expect(updatedEntry2.editingContextProps).toBe(
+    cacheEntryComponent2!.editingContextProps
+  );
+  expect(updatedEntry2.compiledConfig.props).toBe(
+    cacheEntryComponent2!.compiledConfig.props
+  );
+  expect(updatedEntry2.compiledConfig.styled).toBe(
+    cacheEntryComponent2!.compiledConfig.styled
+  );
+  expect(updatedEntry2.compiledConfig).not.toBe(
+    cacheEntryComponent2!.compiledConfig
+  );
+
   expect(cacheEntryComponent1).not.toEqual(cache.get("zzz"));
   expect(cache.get("zzz")).toEqual<ReturnType<CompilationCache["get"]>>({
     compiledConfig: (
@@ -570,6 +623,118 @@ test("change of context props triggers recompilation of component consuming them
       },
     },
   });
+});
+
+test("normalizes missing _itemProps for collection children without throwing (no _itemProps or different parent)", () => {
+  const childDefinition: InternalRenderableComponentDefinition = {
+    id: "$ChildCard",
+    schema: [{ prop: "title", type: "string", defaultValue: "Hello" }],
+  };
+
+  const otherParentDefinition: InternalRenderableComponentDefinition = {
+    id: "$OtherParent",
+    schema: [
+      {
+        prop: "items",
+        type: "component-collection",
+        itemFields: [{ prop: "gap", type: "string", defaultValue: "sm" }],
+      },
+    ],
+  };
+
+  const pageDefinition: InternalRenderableComponentDefinition = {
+    id: "$StandardPage",
+    schema: [
+      {
+        prop: "data",
+        type: "component-collection",
+        itemFields: [
+          { prop: "topMargin", type: "string", defaultValue: "md" },
+          { prop: "bottomMargin", type: "string", defaultValue: "lg" },
+        ],
+      },
+    ],
+  };
+
+  const testCompilationContext = createTestCompilationContext({
+    components: [childDefinition, otherParentDefinition, pageDefinition],
+  });
+
+  const cache = new CompilationCache();
+
+  const rawConfig: NoCodeComponentEntry = {
+    _id: "page-1",
+    _component: "$StandardPage",
+    data: [
+      {
+        _id: "child-no-item-props",
+        _component: "$ChildCard",
+      },
+      {
+        _id: "child-other-parent",
+        _component: "$ChildCard",
+        _itemProps: {
+          $OtherParent: {
+            items: {
+              gap: "xl",
+            },
+          },
+        },
+      },
+    ],
+  };
+
+  const result = compileInternal(rawConfig, testCompilationContext, cache);
+
+  expect(result.compiled).toBeDefined();
+  expect(cache.get("page-1")?.values.values.data).toEqual([
+    {
+      _id: "child-no-item-props",
+      _component: "$ChildCard",
+      topMargin: "md",
+      bottomMargin: "lg",
+    },
+    {
+      _id: "child-other-parent",
+      _component: "$ChildCard",
+      topMargin: "md",
+      bottomMargin: "lg",
+    },
+  ]);
+
+  // Existing itemProps from another parent are preserved on the normalized child
+  const normalizedPage = normalize(rawConfig, testCompilationContext, cache);
+  const secondChild = normalizedPage.data[1];
+  expect(secondChild._itemProps.$OtherParent.items.gap).toBe("xl");
+  expect(secondChild._itemProps.$StandardPage.data).toEqual({
+    topMargin: "md",
+    bottomMargin: "lg",
+  });
+});
+
+test("custom token getHash safely returns undefined for undefined value", () => {
+  const testCompilationContext = createTestCompilationContext({});
+  testCompilationContext.types = {
+    space: {
+      type: "token",
+      token: "space",
+      responsiveness: "always",
+      defaultValue: { value: "0px" },
+      widgets: [],
+    } as any,
+  };
+
+  const def = getSchemaDefinition(
+    { prop: "topMargin", type: "space" } as any,
+    testCompilationContext
+  );
+
+  expect(() =>
+    def.getHash(undefined as any, "d1", testCompilationContext.devices)
+  ).not.toThrow();
+  expect(
+    def.getHash(undefined as any, "d1", testCompilationContext.devices)
+  ).toBeUndefined();
 });
 
 function createTestCompilationContext({

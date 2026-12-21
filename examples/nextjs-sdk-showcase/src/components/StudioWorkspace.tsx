@@ -4,12 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { EasyblocksEditor } from "@lololabs/easyblocks-editor";
-import type { NoCodeComponentEntry } from "@lololabs/easyblocks-core";
-import {
-  cleanString,
-  deepClone,
-  deepCompare,
-} from "@lololabs/easyblocks-utils";
+import type {
+  ExternalData,
+  NoCodeComponentEntry,
+} from "@lololabs/easyblocks-core";
+import { cleanString } from "@lololabs/easyblocks-utils";
 import {
   Activity,
   ArrowDown,
@@ -36,7 +35,7 @@ import {
 } from "@/easyblocks/backend";
 import { easyblocksComponents } from "@/easyblocks/components";
 import { easyblocksConfig } from "@/easyblocks/config";
-import { SHOWCASE_COMPONENT_DEFINITIONS } from "@/easyblocks/definitions";
+import { easyblocksWidgets, myCustomFetch } from "@/easyblocks/widgets";
 import {
   PALETTE_CATALOG,
   SHOWCASE_PAGES,
@@ -49,7 +48,7 @@ interface BridgePayloadLike {
   formValues?: {
     _id?: string;
     _component?: string;
-    sections?: NoCodeComponentEntry[];
+    data?: NoCodeComponentEntry[];
   };
   focussedField?: string[];
 }
@@ -88,25 +87,97 @@ type WindowWithBridge = Window & {
 };
 
 const PALETTE_CATEGORY_ORDER: PaletteCategory[] = [
-  "Layout & Navigation",
-  "Heroes & Media",
-  "Composable Grids",
-  "Content & Proof",
-  "Conversion & Utility",
+  "Banners",
+  "Grids & Sliders",
+  "Two Cards",
+  "Basic & Custom",
 ];
 
+const DIRECT_DROP_INDICATOR_ID = "eb-direct-drop-indicator";
+
+function ensureDropIndicator(doc: Document): HTMLDivElement {
+  let indicator = doc.getElementById(
+    DIRECT_DROP_INDICATOR_ID
+  ) as HTMLDivElement | null;
+  if (!indicator) {
+    indicator = doc.createElement("div");
+    indicator.id = DIRECT_DROP_INDICATOR_ID;
+    indicator.style.position = "fixed";
+    indicator.style.left = "0";
+    indicator.style.right = "0";
+    indicator.style.height = "3px";
+    indicator.style.background = "#2296fe";
+    indicator.style.boxShadow =
+      "0 0 0 1px rgba(255,255,255,0.85), 0 0 8px rgba(34,150,254,0.45)";
+    indicator.style.pointerEvents = "none";
+    indicator.style.zIndex = "999999";
+    indicator.style.display = "none";
+    doc.body.appendChild(indicator);
+  }
+  return indicator;
+}
+
+function resolveCanvasDropTarget(
+  doc: Document,
+  win: Window,
+  clientY: number,
+  sectionCount: number
+): { index: number; indicatorTop: number } {
+  const wrapperNodes = Array.from(
+    doc.querySelectorAll<HTMLElement>('[data-testid^="ItemWrappers."]')
+  )
+    .map((el) => {
+      const testId = el.getAttribute("data-testid") ?? "";
+      const match = /^ItemWrappers\.(\d+)$/.exec(testId);
+      if (!match) return null;
+      const index = Number(match[1]);
+      if (!Number.isInteger(index) || index < 0 || index >= sectionCount) {
+        return null;
+      }
+      return { el, index };
+    })
+    .filter(
+      (entry): entry is { el: HTMLElement; index: number } => entry !== null
+    )
+    .sort((a, b) => a.index - b.index);
+
+  if (wrapperNodes.length === 0) {
+    return { index: 0, indicatorTop: 12 };
+  }
+
+  for (const item of wrapperNodes) {
+    const rect = item.el.getBoundingClientRect();
+    if (clientY < rect.top + rect.height / 2) {
+      return {
+        index: item.index,
+        indicatorTop: Math.max(2, Math.min(win.innerHeight - 4, rect.top)),
+      };
+    }
+  }
+
+  const lastRect =
+    wrapperNodes[wrapperNodes.length - 1].el.getBoundingClientRect();
+  return {
+    index: sectionCount,
+    indicatorTop: Math.max(2, Math.min(win.innerHeight - 4, lastRect.bottom)),
+  };
+}
+
 function getDefinitionLabel(componentId: string): string {
-  const match = SHOWCASE_COMPONENT_DEFINITIONS.find(
+  const match = easyblocksConfig.components?.find(
     (def) => def.id === componentId
   );
   return match?.label ?? componentId;
 }
 
 function getNestedCountLabel(entry: NoCodeComponentEntry): string | null {
-  if (Array.isArray(entry.cards)) return `${entry.cards.length} cards`;
-  if (Array.isArray(entry.tiers)) return `${entry.tiers.length} tiers`;
-  if (Array.isArray(entry.items)) return `${entry.items.length} FAQs`;
-  if (entry._component === "RichContentSection") return "Rich Text";
+  if (Array.isArray(entry.Cards)) return `${entry.Cards.length} cards`;
+  if (Array.isArray(entry.Items)) return `${entry.Items.length} items`;
+  if (Array.isArray(entry.Buttons)) return `${entry.Buttons.length} buttons`;
+  if (Array.isArray(entry.CoverCard) && entry.CoverCard.length > 0)
+    return "Cover";
+  if (Array.isArray(entry.Card1) || Array.isArray(entry.Card2))
+    return "2 cards";
   return null;
 }
 
@@ -122,27 +193,52 @@ export function StudioWorkspace() {
   const [documentRevision, setDocumentRevision] = useState(1);
   const [theme, setTheme] = useState<"studio" | "classic">("classic");
   const [iframeLoads, setIframeLoads] = useState(0);
-  const [bridgeFrames, setBridgeFrames] = useState(0);
   const [statusNote, setStatusNote] = useState<string>("Ready");
   const [isBusy, setIsBusy] = useState(false);
 
-  const [isLeftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [isLeftPanelOpen, setLeftPanelOpen] = useState(false);
   const [leftTab, setLeftTab] = useState<"components" | "layers">("components");
   const [paletteQuery, setPaletteQuery] = useState("");
   const [sections, setSections] = useState<NoCodeComponentEntry[]>([]);
   const [focussedField, setFocussedField] = useState<string[]>([]);
   const [draggingTemplate, setDraggingTemplate] =
     useState<PaletteCatalogItem | null>(null);
-  const [dropSlotIndex, setDropSlotIndex] = useState<number | null>(null);
   const [draggingLayerIndex, setDraggingLayerIndex] = useState<number | null>(
     null
   );
   const [dropLayerIndex, setDropLayerIndex] = useState<number | null>(null);
   const [isModified, setIsModified] = useState(false);
+  const [externalData, setExternalData] = useState<ExternalData>({});
+
+  const handleExternalDataChange = useCallback(
+    async (externals: Record<string, any>) => {
+      const fetchedExternalData = await myCustomFetch(externals);
+      setExternalData((prev) => {
+        const next: ExternalData = { ...prev, ...fetchedExternalData };
+        for (const [id, externalDataValue] of Object.entries(externals)) {
+          if (externalDataValue?.id === null && id in next) {
+            delete next[id];
+          }
+        }
+        return next;
+      });
+    },
+    []
+  );
 
   const mountRef = useRef<HTMLDivElement>(null);
-  const autoSelectedKeyRef = useRef<string | null>(null);
-  const baselineByKeyRef = useRef<Record<string, Record<string, any>>>({});
+  const bridgeCountRef = useRef<HTMLSpanElement>(null);
+  const bridgeFramesCountRef = useRef(0);
+  const isLeftPanelOpenRef = useRef(isLeftPanelOpen);
+  isLeftPanelOpenRef.current = isLeftPanelOpen;
+  const isModifiedRef = useRef(isModified);
+  isModifiedRef.current = isModified;
+  const lastFormValuesRef = useRef<BridgePayloadLike["formValues"] | null>(
+    null
+  );
+  const baselineByKeyRef = useRef<
+    Record<string, BridgePayloadLike["formValues"]>
+  >({});
   const activeKey = `${activeDocId}:${documentRevision}`;
   const activeKeyRef = useRef(activeKey);
   activeKeyRef.current = activeKey;
@@ -169,11 +265,31 @@ export function StudioWorkspace() {
     const trackedIframes = new WeakSet<HTMLIFrameElement>();
     const countedInitialLoad = new WeakSet<HTMLIFrameElement>();
 
+    const getIframeUrl = (iframe: HTMLIFrameElement): string => {
+      try {
+        return (
+          iframe.contentWindow?.location?.href ||
+          iframe.getAttribute("src") ||
+          ""
+        );
+      } catch {
+        return iframe.getAttribute("src") || "";
+      }
+    };
+
+    const isBlankUrl = (url: string) => !url || url === "about:blank";
+
     const attachIframe = (iframe: HTMLIFrameElement) => {
       if (trackedIframes.has(iframe)) return;
       trackedIframes.add(iframe);
 
       const handleLoad = () => {
+        if (isBlankUrl(getIframeUrl(iframe))) return;
+        if (!countedInitialLoad.has(iframe)) {
+          countedInitialLoad.add(iframe);
+          setIframeLoads((count) => Math.max(count, 1));
+          return;
+        }
         setIframeLoads((count) => count + 1);
       };
       iframe.addEventListener("load", handleLoad);
@@ -181,7 +297,7 @@ export function StudioWorkspace() {
       if (
         !countedInitialLoad.has(iframe) &&
         iframe.contentDocument?.readyState === "complete" &&
-        iframe.getAttribute("src") !== "about:blank"
+        !isBlankUrl(getIframeUrl(iframe))
       ) {
         countedInitialLoad.add(iframe);
         setIframeLoads((count) => Math.max(count, 1));
@@ -214,39 +330,43 @@ export function StudioWorkspace() {
     let pollTimer: number | null = null;
 
     const applyBridgePayload = (payload: BridgePayloadLike) => {
-      setBridgeFrames((n) => n + 1);
-      const nextSections = Array.isArray(payload.formValues?.sections)
-        ? payload.formValues.sections
-        : [];
-      const nextFocus = Array.isArray(payload.focussedField)
-        ? payload.focussedField
-        : [];
-      setSections(nextSections);
-      setFocussedField(nextFocus);
-
-      if (payload.formValues) {
-        const key = activeKeyRef.current;
-        if (!(key in baselineByKeyRef.current)) {
-          baselineByKeyRef.current[key] = deepClone(payload.formValues);
-          setIsModified(false);
-        } else {
-          setIsModified(
-            !deepCompare(payload.formValues, baselineByKeyRef.current[key])
-          );
-        }
+      bridgeFramesCountRef.current += 1;
+      if (bridgeCountRef.current) {
+        bridgeCountRef.current.textContent = `Bridge frames: ${bridgeFramesCountRef.current}`;
       }
 
       if (
-        nextSections.length > 0 &&
-        nextFocus.length === 0 &&
-        autoSelectedKeyRef.current !== activeKeyRef.current
+        payload.formValues &&
+        payload.formValues !== lastFormValuesRef.current
       ) {
-        autoSelectedKeyRef.current = activeKeyRef.current;
-        requestAnimationFrame(() => {
-          (
-            window as WindowWithBridge
-          ).editorWindowAPI?.editorContext?.setFocussedField?.(["sections.0"]);
-        });
+        lastFormValuesRef.current = payload.formValues;
+        const nextSections = Array.isArray(payload.formValues.data)
+          ? payload.formValues.data
+          : [];
+        setSections(nextSections);
+
+        const key = activeKeyRef.current;
+        if (!(key in baselineByKeyRef.current)) {
+          baselineByKeyRef.current[key] = payload.formValues;
+          if (isModifiedRef.current) {
+            isModifiedRef.current = false;
+            setIsModified(false);
+          }
+        } else {
+          const nextModified =
+            payload.formValues !== baselineByKeyRef.current[key];
+          if (nextModified !== isModifiedRef.current) {
+            isModifiedRef.current = nextModified;
+            setIsModified(nextModified);
+          }
+        }
+      }
+
+      if (isLeftPanelOpenRef.current) {
+        const nextFocus = Array.isArray(payload.focussedField)
+          ? payload.focussedField
+          : [];
+        setFocussedField(nextFocus);
       }
     };
 
@@ -290,7 +410,7 @@ export function StudioWorkspace() {
       const blockCopy = clonePaletteEntryFresh(item.entry);
 
       editorCtx.actions.insertItem({
-        name: "sections",
+        name: "data",
         index,
         block: blockCopy,
       });
@@ -299,6 +419,99 @@ export function StudioWorkspace() {
     },
     [sections.length]
   );
+
+  const sectionsLengthRef = useRef(sections.length);
+  sectionsLengthRef.current = sections.length;
+  const insertPaletteTemplateRef = useRef(insertPaletteTemplate);
+  insertPaletteTemplateRef.current = insertPaletteTemplate;
+
+  // Allow direct HTML5 drag-and-drop onto the live #shopstory-canvas iframe
+  useEffect(() => {
+    if (!draggingTemplate) return;
+
+    const iframe = mountRef.current?.querySelector(
+      "#shopstory-canvas"
+    ) as HTMLIFrameElement | null;
+    let doc: Document | null = null;
+    let win: Window | null = null;
+
+    try {
+      doc = iframe?.contentDocument ?? null;
+      win = iframe?.contentWindow ?? null;
+    } catch {
+      return;
+    }
+
+    if (!doc || !win || !doc.body) return;
+
+    const removeIndicator = () => {
+      doc?.getElementById(DIRECT_DROP_INDICATOR_ID)?.remove();
+    };
+
+    const handleDragOver = (e: DragEvent) => {
+      e.preventDefault();
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = "copy";
+      }
+      const { indicatorTop } = resolveCanvasDropTarget(
+        doc!,
+        win!,
+        e.clientY,
+        sectionsLengthRef.current
+      );
+      const indicator = ensureDropIndicator(doc!);
+      indicator.style.top = `${indicatorTop}px`;
+      indicator.style.display = "block";
+
+      if (e.clientY < 48) {
+        win!.scrollBy(0, -14);
+      } else if (e.clientY > win!.innerHeight - 48) {
+        win!.scrollBy(0, 14);
+      }
+    };
+
+    const handleDragLeave = (e: DragEvent) => {
+      if (
+        e.relatedTarget === null ||
+        e.clientX <= 0 ||
+        e.clientY <= 0 ||
+        e.clientX >= win!.innerWidth ||
+        e.clientY >= win!.innerHeight
+      ) {
+        const indicator = doc!.getElementById(
+          DIRECT_DROP_INDICATOR_ID
+        ) as HTMLDivElement | null;
+        if (indicator) {
+          indicator.style.display = "none";
+        }
+      }
+    };
+
+    const handleDrop = (e: DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const { index } = resolveCanvasDropTarget(
+        doc!,
+        win!,
+        e.clientY,
+        sectionsLengthRef.current
+      );
+      removeIndicator();
+      insertPaletteTemplateRef.current(draggingTemplate, index);
+      setDraggingTemplate(null);
+    };
+
+    doc.addEventListener("dragover", handleDragOver);
+    doc.addEventListener("dragleave", handleDragLeave);
+    doc.addEventListener("drop", handleDrop);
+
+    return () => {
+      doc?.removeEventListener("dragover", handleDragOver);
+      doc?.removeEventListener("dragleave", handleDragLeave);
+      doc?.removeEventListener("drop", handleDrop);
+      removeIndicator();
+    };
+  }, [draggingTemplate]);
 
   const handleOpenPickerModal = useCallback(async () => {
     const editorCtx = (window as WindowWithBridge).editorWindowAPI
@@ -310,11 +523,11 @@ export function StudioWorkspace() {
       return;
     }
     const chosen = await editorCtx.actions.openComponentPicker({
-      path: "sections",
+      path: "data",
     });
     if (chosen) {
       editorCtx.actions.insertItem({
-        name: "sections",
+        name: "data",
         index: sections.length,
         block: chosen,
       });
@@ -336,8 +549,8 @@ export function StudioWorkspace() {
     }
 
     editorCtx.actions.runChange(() => {
-      editorCtx.form?.mutators?.move?.("sections", fromIdx, toIdx);
-      return [`sections.${toIdx}`];
+      editorCtx.form?.mutators?.move?.("data", fromIdx, toIdx);
+      return [`data.${toIdx}`];
     });
     setStatusNote(`Moved section ${fromIdx + 1} → ${toIdx + 1}`);
   }, []);
@@ -345,20 +558,20 @@ export function StudioWorkspace() {
   const handleFocusSection = useCallback((index: number) => {
     (
       window as WindowWithBridge
-    ).editorWindowAPI?.editorContext?.setFocussedField?.([`sections.${index}`]);
+    ).editorWindowAPI?.editorContext?.setFocussedField?.([`data.${index}`]);
   }, []);
 
   const handleDuplicateSection = useCallback((index: number) => {
     const actions = (window as WindowWithBridge).editorWindowAPI?.editorContext
       ?.actions;
-    actions?.duplicateItems?.([`sections.${index}`]);
+    actions?.duplicateItems?.([`data.${index}`]);
     setStatusNote(`Duplicated section ${index + 1}`);
   }, []);
 
   const handleDeleteSection = useCallback((index: number) => {
     const actions = (window as WindowWithBridge).editorWindowAPI?.editorContext
       ?.actions;
-    actions?.removeItems?.([`sections.${index}`]);
+    actions?.removeItems?.([`data.${index}`]);
     setStatusNote(`Removed section ${index + 1}`);
   }, []);
 
@@ -369,7 +582,6 @@ export function StudioWorkspace() {
       setStatusNote(`Flushing before switching to ${nextDocId}…`);
       try {
         await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
-        autoSelectedKeyRef.current = null;
         setActiveDocId(nextDocId);
         setStatusNote(`Switched to "${nextDocId}" (0 iframe reloads)`);
       } finally {
@@ -397,7 +609,6 @@ export function StudioWorkspace() {
     setStatusNote(`Resetting "${activeDocId}"…`);
     try {
       await resetShowcaseDocument(activeDocId);
-      autoSelectedKeyRef.current = null;
       setDocumentRevision((rev) => rev + 1);
       setStatusNote(`Reloaded "${activeDocId}" via documentRevision`);
     } finally {
@@ -423,7 +634,7 @@ export function StudioWorkspace() {
 
   const activeSectionIndex = useMemo(() => {
     if (focussedField.length === 0) return -1;
-    const match = /^sections\.(\d+)/.exec(focussedField[0]);
+    const match = /^data\.(\d+)/.exec(focussedField[0]);
     return match ? Number(match[1]) : -1;
   }, [focussedField]);
 
@@ -431,14 +642,34 @@ export function StudioWorkspace() {
     <div className="eb-studio-shell">
       <div className="eb-studio-bar">
         <div className="eb-studio-group">
-          <Link href="/" className="eb-studio-back">
+          <Link href="/" className="eb-studio-back" title="Back to Overview">
             <ArrowLeft size={13} />
-            <span>Overview</span>
+            <span>Back</span>
           </Link>
 
           <button
             type="button"
-            onClick={() => setLeftPanelOpen((open) => !open)}
+            onClick={() => {
+              setLeftPanelOpen((open) => {
+                const next = !open;
+                if (next) {
+                  const latest = (window as WindowWithBridge)
+                    .__easyblocksCanvasBridge?.current;
+                  if (latest) {
+                    const nextSections = Array.isArray(latest.formValues?.data)
+                      ? latest.formValues.data
+                      : [];
+                    const nextFocus = Array.isArray(latest.focussedField)
+                      ? latest.focussedField
+                      : [];
+                    lastFormValuesRef.current = latest.formValues ?? null;
+                    setSections(nextSections);
+                    setFocussedField(nextFocus);
+                  }
+                }
+                return next;
+              });
+            }}
             className="eb-studio-btn"
             title={
               isLeftPanelOpen
@@ -459,19 +690,32 @@ export function StudioWorkspace() {
             role="group"
             aria-label="Switch active document without reloading canvas"
           >
-            {SHOWCASE_PAGES.map((page) => (
-              <button
-                key={page.id}
-                type="button"
-                onClick={() => handleSwitchPage(page.id)}
-                disabled={isBusy}
-                className={`eb-studio-pill${
-                  activeDocId === page.id ? " is-active" : ""
-                }`}
-              >
-                {page.title}
-              </button>
-            ))}
+            {SHOWCASE_PAGES.map((page) => {
+              const shortLabel =
+                page.id === "home"
+                  ? "Nooma"
+                  : page.id === "sections"
+                  ? "Sections"
+                  : page.id === "blank"
+                  ? "Simple"
+                  : page.id === "product"
+                  ? "Product"
+                  : page.title;
+              return (
+                <button
+                  key={page.id}
+                  type="button"
+                  onClick={() => handleSwitchPage(page.id)}
+                  disabled={isBusy}
+                  title={page.title}
+                  className={`eb-studio-pill${
+                    activeDocId === page.id ? " is-active" : ""
+                  }`}
+                >
+                  {shortLabel}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -489,7 +733,7 @@ export function StudioWorkspace() {
               }`}
               title="Dot-grid Studio stage backdrop"
             >
-              Studio Stage
+              Studio
             </button>
             <button
               type="button"
@@ -511,7 +755,7 @@ export function StudioWorkspace() {
             title="Reset active document in IndexedDB & bump documentRevision"
           >
             <RotateCcw size={12} />
-            <span>Reset Revision</span>
+            <span>Reset</span>
           </button>
 
           <button
@@ -522,7 +766,7 @@ export function StudioWorkspace() {
             title="Call window.editorWindowAPI.flushSave()"
           >
             <Save size={12} />
-            <span>Flush Save</span>
+            <span>Save</span>
           </button>
         </div>
 
@@ -542,10 +786,13 @@ export function StudioWorkspace() {
             title="Live updates delivered over window.__easyblocksCanvasBridge"
           >
             <Palette size={12} />
-            <span>Bridge frames: {bridgeFrames}</span>
+            <span ref={bridgeCountRef}>Bridge frames: 0</span>
           </span>
 
-          <span className="eb-studio-status">
+          <span
+            className="eb-studio-status"
+            title={`${isModified ? "Modified · " : "Clean · "}${statusNote}`}
+          >
             {isModified ? "Modified · " : "Clean · "}
             {statusNote}
           </span>
@@ -626,13 +873,11 @@ export function StudioWorkspace() {
                             draggable
                             onDragStart={(e) => {
                               setDraggingTemplate(item);
-                              setDropSlotIndex(sections.length);
                               e.dataTransfer.effectAllowed = "copy";
                               e.dataTransfer.setData("text/plain", item.id);
                             }}
                             onDragEnd={() => {
                               setDraggingTemplate(null);
-                              setDropSlotIndex(null);
                             }}
                             className={`eb-palette-card${
                               draggingTemplate?.id === item.id
@@ -814,11 +1059,31 @@ export function StudioWorkspace() {
           </aside>
         ) : null}
 
-        <div className="eb-studio-mount" ref={mountRef}>
+        <div
+          className="eb-studio-mount"
+          ref={mountRef}
+          onDragOver={(e) => {
+            if (!draggingTemplate) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+          }}
+          onDrop={(e) => {
+            if (!draggingTemplate) return;
+            e.preventDefault();
+            insertPaletteTemplateRef.current(
+              draggingTemplate,
+              sectionsLengthRef.current
+            );
+            setDraggingTemplate(null);
+          }}
+        >
           {ready ? (
             <EasyblocksEditor
               config={easyblocksConfig}
               components={easyblocksComponents}
+              widgets={easyblocksWidgets}
+              externalData={externalData}
+              onExternalDataChange={handleExternalDataChange}
               documentId={activeDocId}
               documentRevision={documentRevision}
               heightMode="container"
@@ -831,70 +1096,6 @@ export function StudioWorkspace() {
               Seeding IndexedDB documents…
             </div>
           )}
-
-          {draggingTemplate ? (
-            <div
-              className="eb-canvas-drop-overlay"
-              aria-label="Canvas section drop zones"
-            >
-              <div className="eb-drop-banner">
-                Drop <strong>{draggingTemplate.label}</strong> into any slot
-                below:
-              </div>
-
-              <div className="eb-drop-slots">
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = "copy";
-                    setDropSlotIndex(0);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    insertPaletteTemplate(draggingTemplate, 0);
-                    setDraggingTemplate(null);
-                    setDropSlotIndex(null);
-                  }}
-                  className={`eb-drop-slot${
-                    dropSlotIndex === 0 ? " is-over" : ""
-                  }`}
-                >
-                  <span>Drop at Top (Position 1)</span>
-                </div>
-
-                {sections.map((sec, idx) => {
-                  const insertAt = idx + 1;
-                  return (
-                    <div
-                      key={sec._id || idx}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = "copy";
-                        setDropSlotIndex(insertAt);
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        insertPaletteTemplate(draggingTemplate, insertAt);
-                        setDraggingTemplate(null);
-                        setDropSlotIndex(null);
-                      }}
-                      className={`eb-drop-slot${
-                        dropSlotIndex === insertAt ? " is-over" : ""
-                      }`}
-                    >
-                      <span>
-                        {idx === sections.length - 1
-                          ? `Drop at Bottom (Position ${insertAt + 1})`
-                          : `Insert after ${idx + 1}. ${getDefinitionLabel(
-                              sec._component
-                            )}`}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
         </div>
       </div>
     </div>

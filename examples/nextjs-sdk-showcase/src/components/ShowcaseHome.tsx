@@ -37,7 +37,7 @@ const ARCHITECTURE_STEPS = [
     step: "03 / CANVAS IFRAME",
     title: "EasyblocksCanvasRuntime",
     detail:
-      "Isolated 29.7 KB canvas bundle with selective CanvasRuntimeStore and WeakMap Stitches CSS cache—zero editor UI or final-form.",
+      "Isolated 34.7 KB canvas bundle with selective CanvasRuntimeStore and WeakMap Stitches CSS cache—zero editor UI or final-form.",
     api: "@lololabs/easyblocks-canvas",
   },
   {
@@ -93,7 +93,7 @@ export function ShowcaseHome() {
 
             <p className="eb-lead">
               Built directly atop <code>swellstores/easyblocks</code>, LOLOLabs
-              Easyblocks SDK splits out a 29.7 KB standalone canvas runtime,
+              Easyblocks SDK splits out a 34.7 KB standalone canvas runtime,
               eliminates cross-frame serialization lag, enables zero-reload page
               switching, ships with a modern Studio theme and SSR-safe IndexedDB
               adapter, and supports React 19 natively.
@@ -125,7 +125,7 @@ export function ShowcaseHome() {
             <div className="eb-pkg-item">
               <div className="eb-pkg-top">
                 <span className="eb-pkg-name">@lololabs/easyblocks-core</span>
-                <span className="eb-pkg-size">340.1 KB .tgz</span>
+                <span className="eb-pkg-size">283.1 KB .tgz</span>
               </div>
               <p className="eb-pkg-desc">
                 Compiler, memoized <code>ComponentBuilder</code>,{" "}
@@ -138,7 +138,7 @@ export function ShowcaseHome() {
             <div className="eb-pkg-item">
               <div className="eb-pkg-top">
                 <span className="eb-pkg-name">@lololabs/easyblocks-canvas</span>
-                <span className="eb-pkg-size">29.8 KB .tgz</span>
+                <span className="eb-pkg-size">34.7 KB .tgz</span>
               </div>
               <p className="eb-pkg-desc">
                 Lightweight iframe runtime (
@@ -150,7 +150,7 @@ export function ShowcaseHome() {
             <div className="eb-pkg-item">
               <div className="eb-pkg-top">
                 <span className="eb-pkg-name">@lololabs/easyblocks-editor</span>
-                <span className="eb-pkg-size">206.7 KB .tgz</span>
+                <span className="eb-pkg-size">205.3 KB .tgz</span>
               </div>
               <p className="eb-pkg-desc">
                 Studio host with bundled design system, <code>heightMode</code>,{" "}
@@ -164,7 +164,7 @@ export function ShowcaseHome() {
                 <span className="eb-pkg-name">
                   @lololabs/easyblocks-design-system
                 </span>
-                <span className="eb-pkg-size">79.3 KB .tgz</span>
+                <span className="eb-pkg-size">78.0 KB .tgz</span>
               </div>
               <p className="eb-pkg-desc">
                 Original Easyblocks UI primitives (<code>Input</code>,{" "}
@@ -177,7 +177,7 @@ export function ShowcaseHome() {
             <div className="eb-pkg-item">
               <div className="eb-pkg-top">
                 <span className="eb-pkg-name">@lololabs/easyblocks-utils</span>
-                <span className="eb-pkg-size">23.6 KB .tgz</span>
+                <span className="eb-pkg-size">24.0 KB .tgz</span>
               </div>
               <p className="eb-pkg-desc">
                 Pure path &amp; structural utilities (<code>deepClone</code>,{" "}
@@ -209,7 +209,7 @@ export function ShowcaseHome() {
             <div>
               <div className="eb-section-label">RUNTIME TOPOLOGY</div>
               <h2 className="eb-section-title">
-                How all three SDK packages work together
+                How the 6 SDK packages work together
               </h2>
               <p className="eb-section-sub">
                 Each package owns a clear boundary—keeping your iframe
@@ -393,8 +393,8 @@ export function ShowcaseHome() {
                 </strong>
                 <span style={{ fontSize: 13, color: "var(--ink-muted)" }}>
                   Watch <code>Iframe loads</code> stay at <code>1</code> when
-                  switching between Home, Pricing, and Changelog or resetting a
-                  page revision.
+                  switching between Nooma Starter, Sections Showcase, Simple
+                  Starter, and Product Page or resetting a page revision.
                 </span>
               </div>
             </div>

@@ -27,7 +27,9 @@ export function reconcile({
       {
         ...item,
         _itemProps: {
+          ...(item._itemProps ?? {}),
           [templateId]: {
+            ...(item._itemProps?.[templateId] ?? {}),
             [fieldName]: {},
           },
         },

@@ -43,6 +43,7 @@ import {
 import type {
   CompilationCache,
   CompilationCacheItemValue,
+  UsedDefinitionsSnapshot,
 } from "./CompilationCache";
 import { applyAutoUsingResponsiveTokens } from "./applyAutoUsingResponsiveTokens";
 import { compileBox } from "./box";
@@ -89,6 +90,30 @@ type ComponentCompilationArtifacts = {
   configAfterAuto: NoCodeComponentEntry;
 };
 
+function mergeDefinitionsSnapshotInto(
+  target: UsedDefinitionsSnapshot,
+  source: UsedDefinitionsSnapshot
+) {
+  const categories: Array<keyof UsedDefinitionsSnapshot> = [
+    "components",
+    "actions",
+    "links",
+    "textModifiers",
+  ];
+  for (let c = 0; c < categories.length; c++) {
+    const key = categories[c];
+    const srcArr = source[key];
+    if (!srcArr || srcArr.length === 0) continue;
+    const dstArr = target[key];
+    for (let i = 0; i < srcArr.length; i++) {
+      const def = srcArr[i];
+      if (!dstArr.some((existing: any) => existing.id === def.id)) {
+        dstArr.push(def as any);
+      }
+    }
+  }
+}
+
 export function compileComponent(
   editableElement: NoCodeComponentEntry,
   compilationContext: CompilationContextType,
@@ -116,6 +141,68 @@ export function compileComponent(
   }
 
   const cachedResult = cache.get(editableElement._id);
+  const cachedEditingMeta = cache.getEditingMeta(editableElement._id);
+  const currentBreakpointIndex = compilationContext.isEditing
+    ? (compilationContext as EditorContextType).breakpointIndex
+    : undefined;
+
+  const isParentEditingInfoSame =
+    !cachedEditingMeta ||
+    cachedEditingMeta.parentComponentEditingInfo ===
+      parentComponentEditingInfo ||
+    Boolean(
+      cachedEditingMeta.parentComponentEditingInfo &&
+        parentComponentEditingInfo &&
+        deepCompare(
+          cachedEditingMeta.parentComponentEditingInfo,
+          parentComponentEditingInfo
+        )
+    );
+
+  // O(depth) subtree short-circuit: when normalized input node, compilation context,
+  // breakpoint, configPrefix, and editing info all match, skip the entire subtree!
+  if (
+    cachedResult &&
+    cachedEditingMeta &&
+    cachedEditingMeta.normalizedInput === editableElement &&
+    cachedEditingMeta.usedDefinitions &&
+    cachedEditingMeta.isEditing === Boolean(compilationContext.isEditing) &&
+    cachedEditingMeta.breakpointIndex === currentBreakpointIndex &&
+    cachedEditingMeta.configPrefix === configPrefix &&
+    isParentEditingInfoSame &&
+    (cachedEditingMeta.contextProps === contextProps ||
+      Boolean(
+        cachedEditingMeta.contextProps &&
+          deepCompare(cachedEditingMeta.contextProps, contextProps)
+      ))
+  ) {
+    if (meta?.vars?.definitions) {
+      mergeDefinitionsSnapshotInto(
+        meta.vars.definitions,
+        cachedEditingMeta.usedDefinitions
+      );
+    }
+    return {
+      compiledComponentConfig: cachedResult.compiledConfig,
+      configAfterAuto:
+        cachedEditingMeta.fullConfigAfterAuto ??
+        cachedResult.valuesAfterAuto.values,
+    };
+  }
+
+  const nodeUsedDefs: UsedDefinitionsSnapshot = {
+    components: [],
+    actions: [],
+    links: [],
+    textModifiers: [],
+  };
+  const nodeMeta = {
+    ...meta,
+    vars: {
+      ...meta?.vars,
+      definitions: nodeUsedDefs,
+    },
+  };
 
   let componentDefinition = findComponentDefinitionById(
     editableElement._component,
@@ -177,10 +264,10 @@ export function compileComponent(
       ownPropsAfterAuto = cachedResult.valuesAfterAuto;
       compiledValues = cachedResult.compiledValues;
       compiled = cachedResult.compiledConfig;
-      configAfterAuto = deepClone({
+      configAfterAuto = {
         ...cachedResult.valuesAfterAuto.values,
         ...cachedResult.valuesAfterAuto.params,
-      });
+      };
       subcomponentsContextProps = cachedResult.contextProps;
       editingContextProps = cachedResult.editingContextProps;
     }
@@ -188,7 +275,7 @@ export function compileComponent(
 
   addComponentToSerializedComponentDefinitions(
     editableElement,
-    meta,
+    nodeMeta,
     "components",
     compilationContext
   );
@@ -320,7 +407,7 @@ export function compileComponent(
           compilationContext,
           cache,
           {},
-          meta
+          nodeMeta
         );
 
         compiledValues[collectionSchemaProp.prop][itemIndex][
@@ -359,96 +446,6 @@ export function compileComponent(
 
     const renderableComponentDefinition =
       componentDefinition as InternalRenderableComponentDefinition;
-
-    if (compilationContext.isEditing) {
-      /**
-       * Let's build default editingOutput (fields and component output)
-       */
-
-      const editorContext = compilationContext as EditorContextType;
-
-      editingInfo = buildDefaultEditingInfo(
-        renderableComponentDefinition,
-        configPrefix,
-        editorContext,
-        compiledValues,
-        editableElement._component
-      );
-
-      /**
-       * Let's run custom editing function
-       */
-      if (renderableComponentDefinition.editing) {
-        const scalarizedConfig = scalarizeConfig(
-          compiledValues,
-          editorContext.breakpointIndex,
-          editorContext.devices,
-          renderableComponentDefinition.schema
-        );
-
-        const identityEditingField = assertDefined(
-          editingInfo.fields.find((f) => f.prop === "$myself")
-        );
-
-        const editingInfoWithoutIdentityField: InternalEditingInfo = {
-          ...editingInfo,
-          // Filter out identity field, since it's not users responsibility to care of it.
-          fields: editingInfo.fields.filter((f) => f.prop !== "$myself"),
-        };
-
-        const editingInfoInput = convertInternalEditingInfoToEditingInfo(
-          editingInfoWithoutIdentityField,
-          configPrefix
-        );
-
-        const editingInfoResult = renderableComponentDefinition.editing({
-          values: scalarizedConfig,
-          params: ownPropsAfterAuto.params,
-          editingInfo: editingInfoInput,
-          device: editorContext.devices.find(
-            (device) => device.id === editorContext.breakpointIndex
-          )!,
-          ...(componentDefinition.id === "@easyblocks/rich-text" ||
-          componentDefinition.id === "@easyblocks/rich-text-part"
-            ? {
-                __SECRET_INTERNALS__: {
-                  pathPrefix: configPrefix,
-                  editorContext,
-                },
-              }
-            : {}),
-        });
-
-        if (editingInfoResult) {
-          const internalEditingInfo = convertEditingInfoToInternalEditingInfo(
-            editingInfoResult,
-            editingInfo,
-            componentDefinition,
-            editorContext,
-            configPrefix
-          );
-
-          internalEditingInfo.fields?.unshift(identityEditingField);
-          deepObjectMergeWithoutArrays(editingInfo, internalEditingInfo);
-        }
-      }
-
-      /**
-       * Save to __editing
-       */
-
-      applyEditingInfoToCompiledConfig(
-        compiled,
-        editingInfo,
-        parentComponentEditingInfo,
-        {
-          width: $width,
-          auto: $widthAuto,
-        }
-      );
-
-      editingContextProps = editingInfo.components;
-    }
 
     const { props, components, styled } = resop2(
       { values: compiledValues, params: ownPropsAfterAuto.params },
@@ -550,7 +547,21 @@ export function compileComponent(
     });
   }
 
-  if (compilationContext.isEditing) {
+  const needsEditingRecompute =
+    Boolean(compilationContext.isEditing) &&
+    (hasComponentConfigChanged ||
+      !cachedResult ||
+      !cachedEditingMeta ||
+      cachedEditingMeta.isEditing !== true ||
+      cachedEditingMeta.breakpointIndex !== currentBreakpointIndex ||
+      cachedEditingMeta.configPrefix !== configPrefix ||
+      !isParentEditingInfoSame);
+
+  if (needsEditingRecompute) {
+    if (!hasComponentConfigChanged) {
+      compiled = { ...compiled };
+    }
+
     /**
      * Let's build default editingOutput (fields and component output)
      */
@@ -640,18 +651,26 @@ export function compileComponent(
     editingContextProps = editingInfo.components;
   }
 
-  compileSubcomponents(
+  const isSharedWithCache =
+    !hasComponentConfigChanged && compiled === cachedResult?.compiledConfig;
+
+  compiled = compileSubcomponents(
     editableElement,
     contextProps,
     subcomponentsContextProps,
     compilationContext,
-    meta,
+    nodeMeta,
     editingContextProps,
     configPrefix,
     compiled,
     configAfterAuto,
-    cache
-  );
+    cache,
+    isSharedWithCache
+  ) as CompiledComponentConfig;
+
+  if (meta?.vars?.definitions) {
+    mergeDefinitionsSnapshotInto(meta.vars.definitions, nodeUsedDefs);
+  }
 
   cache.set(ownProps.values._id, {
     values: ownProps,
@@ -660,6 +679,17 @@ export function compileComponent(
     compiledConfig: compiled,
     contextProps: subcomponentsContextProps,
     editingContextProps,
+  });
+
+  cache.setEditingMeta(ownProps.values._id, {
+    isEditing: Boolean(compilationContext.isEditing),
+    breakpointIndex: currentBreakpointIndex,
+    configPrefix,
+    parentComponentEditingInfo,
+    normalizedInput: editableElement,
+    contextProps,
+    fullConfigAfterAuto: configAfterAuto,
+    usedDefinitions: nodeUsedDefs,
   });
 
   if (process.env.SHOPSTORY_INTERNAL_COMPILATION_DEBUG === "true") {
@@ -822,13 +852,13 @@ function flattenItemProps(
     | ComponentCollectionLocalisedSchemaProp,
   itemsSchemas: Array<SchemaProp>
 ) {
+  const itemPropsForCollection =
+    config._itemProps?.[componentDefinition.id]?.[collectionSchemaProp.prop];
   const itemProps = Object.fromEntries(
     itemsSchemas.map((itemSchemaProp) => {
       return [
         itemSchemaProp.prop,
-        config._itemProps[componentDefinition.id][collectionSchemaProp.prop][
-          itemSchemaProp.prop
-        ],
+        itemPropsForCollection?.[itemSchemaProp.prop],
       ];
     })
   );
@@ -877,8 +907,11 @@ function compileSubcomponents(
   configPrefix: string,
   compiledComponentConfig: CompiledCustomComponentConfig,
   configAfterAuto: NoCodeComponentEntry | null, // null means that we don't want auto
-  cache: CompilationCache
-) {
+  cache: CompilationCache,
+  isSharedWithCache = false
+): CompiledCustomComponentConfig {
+  let resultCompiled = compiledComponentConfig;
+  let shared = isSharedWithCache;
   const componentDefinition = findComponentDefinition(
     editableElement,
     compilationContext
@@ -948,10 +981,27 @@ function compileSubcomponents(
         `${configPrefix}${configPrefix === "" ? "" : "."}${schemaProp.prop}`
       ) as ConfigComponentCompilationOutput[];
 
-      compiledComponentConfig.components[schemaProp.prop] =
-        compilationOutput.map(
-          (compilationOutput) => compilationOutput.compiledComponentConfig
-        );
+      const nextChildren = compilationOutput.map(
+        (compilationOutput) => compilationOutput.compiledComponentConfig
+      );
+      const prevChildren = resultCompiled.components[schemaProp.prop] as
+        | CompiledComponentConfig[]
+        | undefined;
+      const childrenChanged =
+        !prevChildren ||
+        prevChildren.length !== nextChildren.length ||
+        nextChildren.some((child, i) => child !== prevChildren[i]);
+
+      if (childrenChanged) {
+        if (shared) {
+          resultCompiled = {
+            ...resultCompiled,
+            components: { ...resultCompiled.components },
+          };
+          shared = false;
+        }
+        resultCompiled.components[schemaProp.prop] = nextChildren;
+      }
 
       // Merge config after auto
       if (compilationContext.isEditing && configAfterAuto !== null) {
@@ -966,8 +1016,6 @@ function compileSubcomponents(
           const configsAfterAuto = compilationOutput.map(
             (compilationOutput, index) => {
               if (schemaProp.itemFields) {
-                const itemPropsCollectionPath = `_itemProps.${editableElement._component}.${schemaProp.prop}`;
-
                 const itemProps = Object.fromEntries(
                   schemaProp.itemFields.map((itemSchemaProp) => {
                     const itemPropValue =
@@ -979,11 +1027,18 @@ function compileSubcomponents(
                   })
                 );
 
-                dotNotationSet(
-                  compilationOutput.configAfterAuto,
-                  itemPropsCollectionPath,
-                  itemProps
-                );
+                return {
+                  ...compilationOutput.configAfterAuto,
+                  _itemProps: {
+                    ...compilationOutput.configAfterAuto._itemProps,
+                    [editableElement._component]: {
+                      ...compilationOutput.configAfterAuto._itemProps?.[
+                        editableElement._component
+                      ],
+                      [schemaProp.prop]: itemProps,
+                    },
+                  },
+                };
               }
 
               return compilationOutput.configAfterAuto;
@@ -1002,6 +1057,8 @@ function compileSubcomponents(
       }
     }
   });
+
+  return resultCompiled;
 }
 
 function calculateWidths(
@@ -1821,6 +1878,17 @@ function isFieldPathAbsolutePath(
 
   while (currentValue !== undefined) {
     if (pathFragments.length - 1 === currentPathFragmentIndex) {
+      return true;
+    }
+
+    // Component-level paths resolve at the parent component even when an optional/defaulted leaf field (e.g. rich-text align) is undefined.
+    if (
+      field.type === "field" &&
+      pathFragments.length - 2 === currentPathFragmentIndex &&
+      typeof currentValue === "object" &&
+      currentValue !== null &&
+      "_component" in currentValue
+    ) {
       return true;
     }
 

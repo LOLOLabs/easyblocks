@@ -4,7 +4,9 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useMemo,
   useRef,
+  useSyncExternalStore,
   ComponentType,
 } from "react";
 import { EditorContextType } from "../_internals";
@@ -43,25 +45,75 @@ export interface EasyblocksCanvasBridge {
   emit: (payload: EasyblocksCanvasBridgePayload) => void;
 }
 
+export class CanvasStateStore {
+  private snapshot: EasyblocksCanvasState | null = null;
+  private listeners = new Set<() => void>();
+
+  getSnapshot = (): EasyblocksCanvasState | null => this.snapshot;
+
+  setState(next: EasyblocksCanvasState | null) {
+    this.snapshot = next;
+    this.listeners.forEach((listener) => listener());
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+}
+
 const EasyblocksCanvasContext = createContext<EasyblocksCanvasState | null>(
+  null
+);
+const EasyblocksCanvasStoreContext = createContext<CanvasStateStore | null>(
   null
 );
 
 type EasyblocksCanvasProviderProps = {
   children: ReactNode;
   components: Record<string, ComponentType<any>>;
+  useStoreOnly?: boolean;
 };
 
 const EasyblocksCanvasProvider: React.FC<EasyblocksCanvasProviderProps> = ({
   children,
   components,
+  useStoreOnly = false,
 }) => {
   const [state, setState] = useState<EasyblocksCanvasState | null>(null);
+  const store = useMemo(() => new CanvasStateStore(), []);
   const componentsRef = useRef(components);
   componentsRef.current = components;
+  const useStoreOnlyRef = useRef(useStoreOnly);
+  useStoreOnlyRef.current = useStoreOnly;
 
   useEffect(() => {
     let unsubscribeBridge: (() => void) | null = null;
+
+    const applyNextState = (
+      data: Partial<EasyblocksCanvasBridgePayload>,
+      mergeWithPrev: boolean
+    ) => {
+      const prev = store.getSnapshot();
+      const next = (
+        mergeWithPrev && prev
+          ? {
+              ...prev,
+              ...data,
+              components: componentsRef.current,
+            }
+          : {
+              ...data,
+              components: componentsRef.current,
+            }
+      ) as EasyblocksCanvasState;
+      store.setState(next);
+      if (!useStoreOnlyRef.current) {
+        setState(next);
+      }
+    };
 
     try {
       const parentWindow =
@@ -73,10 +125,7 @@ const EasyblocksCanvasProvider: React.FC<EasyblocksCanvasProviderProps> = ({
       const bridge = parentWindow?.__easyblocksCanvasBridge ?? null;
       if (bridge && typeof bridge.subscribe === "function") {
         unsubscribeBridge = bridge.subscribe((data) => {
-          setState({
-            ...data,
-            components: componentsRef.current,
-          });
+          applyNextState(data, false);
         });
       }
     } catch {
@@ -89,11 +138,7 @@ const EasyblocksCanvasProvider: React.FC<EasyblocksCanvasProviderProps> = ({
           typeof event.data.data === "string"
             ? JSON.parse(event.data.data)
             : event.data.data;
-        setState((prevState) => ({
-          ...prevState,
-          ...data,
-          components: componentsRef.current,
-        }));
+        applyNextState(data, true);
       }
     };
 
@@ -104,12 +149,14 @@ const EasyblocksCanvasProvider: React.FC<EasyblocksCanvasProviderProps> = ({
       }
       window.removeEventListener("message", handler);
     };
-  }, []);
+  }, [store]);
 
   return (
-    <EasyblocksCanvasContext.Provider value={state}>
-      {children}
-    </EasyblocksCanvasContext.Provider>
+    <EasyblocksCanvasStoreContext.Provider value={store}>
+      <EasyblocksCanvasContext.Provider value={state}>
+        {children}
+      </EasyblocksCanvasContext.Provider>
+    </EasyblocksCanvasStoreContext.Provider>
   );
 };
 
@@ -117,4 +164,48 @@ const useEasyblocksCanvasContext = () => {
   return useContext(EasyblocksCanvasContext);
 };
 
-export { EasyblocksCanvasProvider, useEasyblocksCanvasContext };
+const useEasyblocksCanvasStore = () => {
+  return useContext(EasyblocksCanvasStoreContext);
+};
+
+const subscribeNoop = () => () => {};
+const getNullSnapshot = () => null;
+
+function useEasyblocksCanvasSelector<T>(
+  selector: (state: EasyblocksCanvasState | null) => T,
+  isEqual: (a: T, b: T) => boolean = Object.is
+): T {
+  const store = useContext(EasyblocksCanvasStoreContext);
+  const selectorRef = useRef(selector);
+  selectorRef.current = selector;
+  const isEqualRef = useRef(isEqual);
+  isEqualRef.current = isEqual;
+  const hasPrevRef = useRef(false);
+  const prevSliceRef = useRef<T | undefined>(undefined);
+
+  const getSelectedSnapshot = () => {
+    const next = selectorRef.current(store ? store.getSnapshot() : null);
+    if (
+      hasPrevRef.current &&
+      isEqualRef.current(prevSliceRef.current as T, next)
+    ) {
+      return prevSliceRef.current as T;
+    }
+    hasPrevRef.current = true;
+    prevSliceRef.current = next;
+    return next;
+  };
+
+  return useSyncExternalStore(
+    store ? store.subscribe : subscribeNoop,
+    getSelectedSnapshot,
+    () => selectorRef.current(getNullSnapshot())
+  );
+}
+
+export {
+  EasyblocksCanvasProvider,
+  useEasyblocksCanvasContext,
+  useEasyblocksCanvasStore,
+  useEasyblocksCanvasSelector,
+};

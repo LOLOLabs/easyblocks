@@ -888,6 +888,10 @@ export const schemaPropDefinitions: SchemaPropDefinitionProviders = {
         );
       },
       getHash: (value, breakpointIndex) => {
+        if (!value || typeof value !== "object") {
+          return value == null ? undefined : String(value);
+        }
+
         function getTokenValue(value: TokenValue) {
           if (value.tokenId) {
             return value.tokenId;
@@ -919,7 +923,7 @@ export const schemaPropDefinitions: SchemaPropDefinitionProviders = {
             breakpointIndex
           );
 
-          if (!breakpointValue) {
+          if (!breakpointValue || typeof breakpointValue !== "object") {
             return;
           }
 
@@ -1092,6 +1096,9 @@ function normalizeTokenValue<T>(
   scalarValueNormalize: (x: any) => T | undefined = (x) => undefined
 ): TokenValue<T> | undefined {
   const input = x ?? defaultValue;
+  if (!input || typeof input !== "object") {
+    return;
+  }
   const widgetId = input.widgetId ?? defaultWidgetId;
 
   // if (typeof input !== "object" && "value" in defaultValue) {
@@ -1193,94 +1200,248 @@ function externalReferenceGetHash(
   }
 }
 
-export function normalizeComponent(
-  configComponent: SetOptional<NoCodeComponentEntry, "_id">,
+function ensureCollectionItemProps(
+  items: NoCodeComponentEntry[],
+  ownerComponentId: string,
+  collectionSchemaProp:
+    | ComponentCollectionSchemaProp
+    | ComponentCollectionLocalisedSchemaProp,
   compilationContext: CompilationContextType
-): NoCodeComponentEntry {
-  const ret: NoCodeComponentEntry = {
-    _id: configComponent._id ?? uniqueId(),
-    _component: configComponent._component,
-    disabled: Boolean(configComponent.disabled),
-  };
-
-  // Normalize itemProps (before own props). If component definition is missing, we still normalize item props
-  if (configComponent._itemProps) {
-    ret._itemProps = {};
-
-    for (const templateId in configComponent._itemProps) {
-      ret._itemProps[templateId] = {};
-
-      for (const fieldName in configComponent._itemProps[templateId]) {
-        ret._itemProps[templateId][fieldName] = {};
-
-        const values = configComponent._itemProps[templateId][fieldName];
-
-        const ownerDefinition = findComponentDefinitionById(
-          templateId,
-          compilationContext
-        )!;
-        const ownerSchemaProp = ownerDefinition.schema.find(
-          (x) => x.prop === fieldName
-        ) as ComponentCollectionSchemaProp | undefined;
-
-        if (!ownerSchemaProp) {
-          continue;
-        }
-
-        (ownerSchemaProp.itemFields || []).forEach((itemFieldSchemaProp) => {
-          ret._itemProps[templateId][fieldName][itemFieldSchemaProp.prop] =
-            getSchemaDefinition(
-              itemFieldSchemaProp,
-              compilationContext
-            ).normalize(values[itemFieldSchemaProp.prop]);
-        });
-      }
-    }
+): NoCodeComponentEntry[] {
+  const itemFields = collectionSchemaProp.itemFields;
+  if (!itemFields || itemFields.length === 0 || items.length === 0) {
+    return items;
   }
 
-  const componentDefinition = findComponentDefinitionById(
-    configComponent._component,
-    compilationContext
-  );
+  let changed = false;
+  const nextItems = items.map((item) => {
+    const existingOwnerProps =
+      item._itemProps?.[ownerComponentId]?.[collectionSchemaProp.prop];
 
-  if (!componentDefinition) {
-    console.warn(
-      `[normalize] Unknown _component ${configComponent._component}`
+    const needsFill = itemFields.some(
+      (itemFieldSchemaProp) =>
+        !existingOwnerProps ||
+        !(itemFieldSchemaProp.prop in existingOwnerProps) ||
+        existingOwnerProps[itemFieldSchemaProp.prop] === undefined
     );
-    return ret;
-  }
 
-  componentDefinition.schema.forEach((schemaProp) => {
-    ret[schemaProp.prop] = getSchemaDefinition(
-      schemaProp,
-      compilationContext
-    ).normalize(configComponent[schemaProp.prop]);
+    if (!needsFill) {
+      return item;
+    }
+
+    changed = true;
+    const nextCollectionItemProps: Record<string, any> = {
+      ...(existingOwnerProps ?? {}),
+    };
+
+    itemFields.forEach((itemFieldSchemaProp) => {
+      if (
+        !(itemFieldSchemaProp.prop in nextCollectionItemProps) ||
+        nextCollectionItemProps[itemFieldSchemaProp.prop] === undefined
+      ) {
+        nextCollectionItemProps[itemFieldSchemaProp.prop] = getSchemaDefinition(
+          itemFieldSchemaProp,
+          compilationContext
+        ).normalize(undefined);
+      }
+    });
+
+    return {
+      ...item,
+      _itemProps: {
+        ...(item._itemProps ?? {}),
+        [ownerComponentId]: {
+          ...(item._itemProps?.[ownerComponentId] ?? {}),
+          [collectionSchemaProp.prop]: nextCollectionItemProps,
+        },
+      },
+    };
   });
 
-  // RichText is a really specific component. It must have concrete shape to work properly.
-  // When using prop of type `component` with `accepts: ["@easyblocks/rich-text"]` it's going to be initialized with empty
-  // `elements` property which in result will cause RichText to not work properly. To fix this, we're going
-  // to initialize `elements` with default template - the same that's being added when user adds RichText to Stack manually.
-  if (ret._component === "@easyblocks/rich-text") {
-    if (
-      Object.keys(ret.elements).length === 0 ||
-      ret.elements[compilationContext.contextParams.locale]?.length === 0
-    ) {
-      const richTextConfig = buildRichTextNoCodeEntry({
-        locale: compilationContext.contextParams.locale,
-        color: Object.entries(compilationContext.theme.colors ?? {}).find(
-          ([, value]) => value.isDefault
-        )?.[0],
-        font: Object.entries(compilationContext.theme.fonts ?? {}).find(
-          ([, value]) => value.isDefault
-        )?.[0],
-      });
+  return changed ? nextItems : items;
+}
 
-      ret.elements = richTextConfig.elements;
-    }
+let activeNormalizeCache: CompilationCache | undefined;
+
+export function normalizeComponent(
+  configComponent: SetOptional<NoCodeComponentEntry, "_id">,
+  compilationContext: CompilationContextType,
+  cache?: CompilationCache
+): NoCodeComponentEntry {
+  const effectiveCache = cache ?? activeNormalizeCache;
+  const isRootCall = cache !== undefined && cache !== activeNormalizeCache;
+  const prevActiveCache = activeNormalizeCache;
+
+  if (isRootCall) {
+    activeNormalizeCache = cache;
   }
 
-  return ret;
+  try {
+    const locale = compilationContext.contextParams.locale;
+    if (effectiveCache && configComponent._id && configComponent._component) {
+      const cached = effectiveCache.getNormalized(
+        locale,
+        configComponent as NoCodeComponentEntry
+      );
+      if (cached) {
+        return cached;
+      }
+    }
+
+    const ret: NoCodeComponentEntry = {
+      _id: configComponent._id ?? uniqueId(),
+      _component: configComponent._component,
+      disabled: Boolean(configComponent.disabled),
+    };
+
+    // Normalize itemProps (before own props). If component definition is missing, we still normalize item props
+    if (configComponent._itemProps) {
+      ret._itemProps = {};
+
+      for (const templateId in configComponent._itemProps) {
+        ret._itemProps[templateId] = {};
+
+        for (const fieldName in configComponent._itemProps[templateId]) {
+          ret._itemProps[templateId][fieldName] = {};
+
+          const values = configComponent._itemProps[templateId][fieldName];
+
+          const ownerDefinition = findComponentDefinitionById(
+            templateId,
+            compilationContext
+          );
+          if (!ownerDefinition) {
+            continue;
+          }
+          const ownerSchemaProp = ownerDefinition.schema.find(
+            (x) => x.prop === fieldName
+          ) as ComponentCollectionSchemaProp | undefined;
+
+          if (!ownerSchemaProp) {
+            continue;
+          }
+
+          (ownerSchemaProp.itemFields || []).forEach((itemFieldSchemaProp) => {
+            ret._itemProps[templateId][fieldName][itemFieldSchemaProp.prop] =
+              getSchemaDefinition(
+                itemFieldSchemaProp,
+                compilationContext
+              ).normalize(values?.[itemFieldSchemaProp.prop]);
+          });
+        }
+      }
+    }
+
+    const componentDefinition = findComponentDefinitionById(
+      configComponent._component,
+      compilationContext
+    );
+
+    if (!componentDefinition) {
+      console.warn(
+        `[normalize] Unknown _component ${configComponent._component}`
+      );
+      return ret;
+    }
+
+    componentDefinition.schema.forEach((schemaProp) => {
+      let normalizedProp = getSchemaDefinition(
+        schemaProp,
+        compilationContext
+      ).normalize(configComponent[schemaProp.prop]);
+
+      if (schemaProp.type === "component-collection") {
+        const collectionProp = schemaProp as ComponentCollectionSchemaProp;
+        if (
+          collectionProp.itemFields &&
+          collectionProp.itemFields.length > 0 &&
+          Array.isArray(normalizedProp)
+        ) {
+          normalizedProp = ensureCollectionItemProps(
+            normalizedProp,
+            componentDefinition.id,
+            collectionProp,
+            compilationContext
+          );
+        }
+      } else if (schemaProp.type === "component-collection-localised") {
+        const collectionProp =
+          schemaProp as ComponentCollectionLocalisedSchemaProp;
+        if (
+          collectionProp.itemFields &&
+          collectionProp.itemFields.length > 0 &&
+          normalizedProp &&
+          typeof normalizedProp === "object"
+        ) {
+          const localised = normalizedProp as Record<
+            string,
+            NoCodeComponentEntry[]
+          >;
+          let localisedChanged = false;
+          const nextLocalised: Record<string, NoCodeComponentEntry[]> = {};
+          for (const loc in localised) {
+            const items = localised[loc];
+            const nextItems = Array.isArray(items)
+              ? ensureCollectionItemProps(
+                  items,
+                  componentDefinition.id,
+                  collectionProp,
+                  compilationContext
+                )
+              : items;
+            if (nextItems !== items) {
+              localisedChanged = true;
+            }
+            nextLocalised[loc] = nextItems;
+          }
+          if (localisedChanged) {
+            normalizedProp = nextLocalised;
+          }
+        }
+      }
+
+      ret[schemaProp.prop] = normalizedProp;
+    });
+
+    // RichText is a really specific component. It must have concrete shape to work properly.
+    // When using prop of type `component` with `accepts: ["@easyblocks/rich-text"]` it's going to be initialized with empty
+    // `elements` property which in result will cause RichText to not work properly. To fix this, we're going
+    // to initialize `elements` with default template - the same that's being added when user adds RichText to Stack manually.
+    if (ret._component === "@easyblocks/rich-text") {
+      if (
+        Object.keys(ret.elements).length === 0 ||
+        ret.elements[compilationContext.contextParams.locale]?.length === 0
+      ) {
+        const richTextConfig = buildRichTextNoCodeEntry({
+          locale: compilationContext.contextParams.locale,
+          color: Object.entries(compilationContext.theme.colors ?? {}).find(
+            ([, value]) => value.isDefault
+          )?.[0],
+          font: Object.entries(compilationContext.theme.fonts ?? {}).find(
+            ([, value]) => value.isDefault
+          )?.[0],
+        });
+
+        ret.elements = richTextConfig.elements;
+      }
+    }
+
+    if (effectiveCache && configComponent._id && configComponent._component) {
+      effectiveCache.setNormalized(
+        locale,
+        configComponent as NoCodeComponentEntry,
+        ret
+      );
+      // Also cache the normalized node against itself so repeat passes with normalized input hit in O(1)
+      effectiveCache.setNormalized(locale, ret, ret);
+    }
+
+    return ret;
+  } finally {
+    if (isRootCall) {
+      activeNormalizeCache = prevActiveCache;
+    }
+  }
 }
 
 export function getSchemaDefinition<

@@ -35,7 +35,7 @@ const builtinComponents: ComponentBuilderProps["components"] = {
 
 const EMPTY_EXTERNAL_DATA: ExternalData = {};
 
-function Easyblocks({
+const Easyblocks = React.memo(function Easyblocks({
   renderableDocument,
   externalData,
   componentOverrides,
@@ -113,6 +113,6 @@ function Easyblocks({
       </EasyblocksExternalDataProvider>
     </EasyblocksMetadataProvider>
   );
-}
+});
 
 export { Easyblocks };

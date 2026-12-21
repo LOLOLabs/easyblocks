@@ -16,7 +16,6 @@ import {
   buildEntry,
   compileInternal,
   createCompilationContext,
-  findExternals,
   getDefaultLocale,
   mergeCompilationMeta,
   normalize,
@@ -47,6 +46,7 @@ import {
   componentPickerClosed,
   duplicateConfig,
   findComponentDefinitionById,
+  findExternalsInternal,
   parsePath,
   traverseComponents,
 } from "@lololabs/easyblocks-core/_internals";
@@ -78,6 +78,7 @@ import { EditorIframe } from "./EditorIframe";
 import { EditorSidebar } from "./EditorSidebar";
 import { EditorTopBar, TOP_BAR_HEIGHT } from "./EditorTopBar";
 import { ModalPicker } from "./ModalPicker";
+import { reconcile } from "./paste/reconcile";
 import { TemplateModal } from "./TemplateModal";
 import {
   duplicateItems,
@@ -394,7 +395,11 @@ function parseExternalDataId(externalDataId: string): {
 }
 
 function useBuiltContent(
-  editorContext: EditorContextType,
+  editorContextRef: React.MutableRefObject<EditorContextType>,
+  compilationContext: CompilationContextType,
+  breakpointIndex: string,
+  isEditing: boolean,
+  compilationCache: CompilationCache,
   config: Config,
   rawContent: NoCodeComponentEntry,
   externalData: ExternalData,
@@ -403,6 +408,19 @@ function useBuiltContent(
   meta: CompilationMetadata;
 } {
   const buildEntryResult = useMemo<ReturnType<typeof buildEntry>>(() => {
+    const editorContext = editorContextRef.current;
+    let configById: Map<string, NoCodeComponentEntry> | null = null;
+
+    const getConfigById = (id: string): NoCodeComponentEntry | undefined => {
+      if (!configById) {
+        configById = new Map<string, NoCodeComponentEntry>();
+        traverseComponents(rawContent, editorContext, ({ componentConfig }) => {
+          configById!.set(componentConfig._id, componentConfig);
+        });
+      }
+      return configById.get(id);
+    };
+
     /*
      * Why do we merge meta instead of overriding?
      * It might seem redundant. We could only take the newest meta and re-render, right?
@@ -423,19 +441,34 @@ function useBuiltContent(
      * that were added at any point will be available later.
      *
      */
+    let cachedNormalized: NoCodeComponentEntry | null = null;
+
     return buildEntry({
       entry: rawContent,
       config,
-      locale: editorContext.contextParams.locale,
+      locale: compilationContext.contextParams.locale,
       externalData,
       compiler: {
-        findExternals,
+        findExternals: () => {
+          const normalized =
+            cachedNormalized ??
+            normalize(
+              normalizeInput(rawContent),
+              editorContext,
+              compilationCache
+            );
+          return findExternalsInternal(
+            normalized,
+            editorContext,
+            compilationCache
+          );
+        },
         validate,
         compile: (content) => {
           let resultMeta: CompilationMetadata = {
             vars: {
-              devices: editorContext.devices,
-              locale: editorContext.contextParams.locale,
+              devices: compilationContext.devices,
+              locale: compilationContext.contextParams.locale,
               definitions: {
                 actions: [],
                 components: [],
@@ -445,12 +478,17 @@ function useBuiltContent(
             },
           };
 
-          const normalizedContent = normalizeInput(content);
+          const normalizedContent = normalize(
+            normalizeInput(content),
+            editorContext,
+            compilationCache
+          );
+          cachedNormalized = normalizedContent;
 
           const { meta, ...rest } = compileInternal(
             normalizedContent,
             editorContext,
-            editorContext.compilationCache
+            compilationCache
           );
 
           resultMeta = mergeCompilationMeta(resultMeta, meta);
@@ -478,9 +516,7 @@ function useBuiltContent(
             externalDataValue.id
           );
 
-          const config = findConfigById(
-            rawContent,
-            editorContext,
+          const config = getConfigById(
             configId === "$" ? rawContent._id : configId
           );
 
@@ -501,18 +537,26 @@ function useBuiltContent(
         return defaultIsExternalDataChanged(externalDataValue);
       },
     });
-  }, [config, editorContext, externalData, rawContent]);
+  }, [
+    config,
+    compilationContext,
+    breakpointIndex,
+    isEditing,
+    compilationCache,
+    externalData,
+    rawContent,
+  ]);
 
   useEffect(() => {
     if (Object.keys(buildEntryResult.externalData).length > 0) {
       onExternalDataChange(
         buildEntryResult.externalData,
-        editorContext.contextParams
+        compilationContext.contextParams
       );
     }
   }, [
     buildEntryResult.externalData,
-    editorContext.contextParams,
+    compilationContext.contextParams,
     onExternalDataChange,
   ]);
 
@@ -805,10 +849,52 @@ const EditorContent = memo(
         },
         insertItem: ({ name, index, block }) => {
           actions.runChange(() => {
+            const segments = name.split(".");
+            let parentEntry: NoCodeComponentEntry | undefined;
+            let fieldName: string | undefined;
+
+            if (segments.length === 1) {
+              parentEntry = form.values as NoCodeComponentEntry | undefined;
+              fieldName = segments[0];
+            } else {
+              const directParent = dotNotationGet(
+                form.values,
+                segments.slice(0, -1).join(".")
+              );
+              if (
+                directParent &&
+                typeof directParent === "object" &&
+                "_component" in directParent
+              ) {
+                parentEntry = directParent as NoCodeComponentEntry;
+                fieldName = segments[segments.length - 1];
+              } else {
+                parentEntry = (
+                  segments.length === 2
+                    ? form.values
+                    : dotNotationGet(
+                        form.values,
+                        segments.slice(0, -2).join(".")
+                      )
+                ) as NoCodeComponentEntry | undefined;
+                fieldName = segments[segments.length - 2];
+              }
+            }
+
+            const duplicated = duplicateConfig(block, compilationContext);
+            const reconciled =
+              parentEntry?._component && fieldName
+                ? reconcile({
+                    context: compilationContext,
+                    templateId: parentEntry._component,
+                    fieldName,
+                  })(duplicated)
+                : duplicated;
+
             form.mutators.insert(
               name,
               index,
-              duplicateConfig(block, compilationContext)
+              normalize(reconciled, compilationContext)
             );
 
             return [`${name}.${index}`];
@@ -847,35 +933,20 @@ const EditorContent = memo(
           // When multiple fields are selected, the update could probably invoke `form.change` multiple times.
           // To avoid multiple rerenders, we batch them to trigger single update.
           form.finalForm.batch(() => {
-            // This shallow copy of `focussedField` array is SUPER IMPORTANT!
-            // Here is why...
-            //
-            // We invoke `configChangeCallback`, but since we are in batch, changes made to form state won't notify
-            // any listeners that there were any changes. This means `window.editorWindowAPI.onUpdate` won't be invoked.
-            //
-            // Next, update of `focussedField` is going to be queued up. React's heuristics will treat this update
-            // as update with high priority and synchronously rerender. `EditorContent` is going to rerender with updated
-            // `focussedField` state, but also with updated `editableData` because it's a result of **getter**!
-            // `useEffect` that is responsible for invoking `window.editorWindowAPI.onUpdate` will receive new dependencies,
-            // save them as the the latest, but it won't be immediately invoked after component have returned.
-            // Then the batch ends and all form listeners are going to be notified. `EditorContent` will rerender again,
-            // but `editableData` and `focussedField` are the same! `useEffect` will be invoked again, it will compare its dependencies
-            // and finds that the haven't changed.
-            //
-            // Making a shallow copy of `focussedField` will make the second invocation of `useEffect` different from the first
-            // triggered by calling `setFocussedField`.
-            setFocussedField((focussedField) => {
-              const fieldsToFocus = configChangeCallback() ?? [
-                ...focussedField,
-              ];
+            const fieldsToFocus = configChangeCallback();
 
+            if (fieldsToFocus !== undefined) {
+              setFocussedField(fieldsToFocus);
               push({
                 config: form.values,
                 focussedField: fieldsToFocus,
               });
-
-              return fieldsToFocus;
-            });
+            } else {
+              push({
+                config: form.values,
+                focussedField: focussedFieldRef.current,
+              });
+            }
 
             /* Send content change event to canvas to notify it about the change */
             shopstoryCanvasIframe.current?.contentWindow?.postMessage(
@@ -1004,7 +1075,11 @@ const EditorContent = memo(
     ]);
 
     const { configAfterAuto, renderableContent, meta } = useBuiltContent(
-      editorContext,
+      editorContextRef as React.MutableRefObject<EditorContextType>,
+      compilationContext,
+      breakpointIndex,
+      isEditing,
+      compilationCache,
       config,
       editableData,
       externalData,
@@ -1314,12 +1389,16 @@ const EditorContent = memo(
     const canvasRafRef = useRef<number | null>(null);
     const latestPayloadRef = useRef<EasyblocksCanvasBridgePayload | null>(null);
 
-    const sendCanvasData = useCallback(() => {
-      const cleanedCompiled = {
-        ...renderableContent,
-        __editing: null,
-      } as unknown as CompiledShopstoryComponentConfig;
+    const cleanedCompiled = useMemo(
+      () =>
+        ({
+          ...renderableContent,
+          __editing: null,
+        } as unknown as CompiledShopstoryComponentConfig),
+      [renderableContent]
+    );
 
+    const sendCanvasData = useCallback(() => {
       latestPayloadRef.current = {
         compiled: cleanedCompiled,
         meta,
@@ -1367,6 +1446,7 @@ const EditorContent = memo(
         }
       });
     }, [
+      cleanedCompiled,
       editorContext.contextParams.locale,
       editorContext.devices,
       editorContext.locales,
@@ -1374,7 +1454,6 @@ const EditorContent = memo(
       externalData,
       form.values,
       meta,
-      renderableContent,
     ]);
 
     useEffect(() => {
@@ -1484,7 +1563,11 @@ const EditorContent = memo(
 
                 {isEditing && (
                   <SidebarContainer ref={sidebarNodeRef}>
-                    <EditorSidebar focussedField={focussedField} form={form} />
+                    <EditorSidebar
+                      focussedField={focussedField}
+                      form={form}
+                      formValues={editableData}
+                    />
                   </SidebarContainer>
                 )}
 
@@ -1588,26 +1671,6 @@ function getMostCommonSubPath(path1: string, path2: string): string {
   }
 
   return mostCommonPathParts.join(".");
-}
-
-function findConfigById(
-  config: NoCodeComponentEntry,
-  context: CompilationContextType,
-  configId: string
-): NoCodeComponentEntry | undefined {
-  let foundConfig: NoCodeComponentEntry | undefined;
-
-  traverseComponents(config, context, ({ componentConfig }) => {
-    if (foundConfig) {
-      return;
-    }
-
-    if (componentConfig._id === configId) {
-      foundConfig = componentConfig;
-    }
-  });
-
-  return foundConfig;
 }
 
 function getMatchingDevice(
