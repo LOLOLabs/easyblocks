@@ -87,7 +87,6 @@ export function FieldMetaWrapper<
   const {
     actions: { runChange },
     form,
-    focussedField,
   } = editorContext;
 
   const isMixedValueSupported = isMixedValueSupportedByComponent(
@@ -139,8 +138,12 @@ export function FieldMetaWrapper<
   const label = field.label || input.name;
   const { schemaProp } = field;
   const isExternalField =
-    isExternalSchemaProp(schemaProp, editorContext.types) ||
-    (schemaProp.type === "text" && !input.value?.id?.startsWith?.("local."));
+    schemaProp.type === "text"
+      ? typeof input.value === "object" &&
+        input.value !== null &&
+        typeof input.value.id === "string" &&
+        !input.value.id.startsWith("local.")
+      : isExternalSchemaProp(schemaProp, editorContext.types);
   const fieldValues = fieldNames.map((f) => dotNotationGet(configAfterAuto, f));
   const externalValues = isExternalField
     ? fieldNames.map((f) => {
@@ -148,10 +151,7 @@ export function FieldMetaWrapper<
           configAfterAuto,
           f
         );
-        const ownerConfigId =
-          focussedField.length === 0 && ownerPath === ""
-            ? "$"
-            : ownerComponent?._id;
+        const ownerConfigId = ownerPath === "" ? "$" : ownerComponent?._id;
         if (!ownerConfigId) {
           return undefined;
         }
@@ -422,7 +422,6 @@ const FieldLabelWrapper = styled.div<{ isFullWidth: boolean }>`
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
   ${({ isFullWidth }) => isFullWidth && { width: "100%" }}
   min-height: 20px;
