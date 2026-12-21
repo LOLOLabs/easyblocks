@@ -363,28 +363,28 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@lololabs/easyblocks-canvas@file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz':
-    resolution: {integrity: sha512-sai29w67zNRvTGMmZzd48+5kzrLzy09KD1yljdNnd+8SOzn4YwuX0UiWgKwSpJsJaqQEaV/fZuC6y9j630RD3w==, tarball: file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz}
+    resolution: {integrity: sha512-ABZLOVbdb/x456H3TXLmEeYe/xbpREjBd6dLP1XAgpRdZDj6YCvpQj7L1wMgLIASnSjsxaw4utth4ohMmXh7cA==, tarball: file:../../dist-packages/lololabs-easyblocks-canvas-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
 
   '@lololabs/easyblocks-core@file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz':
-    resolution: {integrity: sha512-uNtL0jQoq2grF9Cib7HAJkmTJZB84xQ8FpyRk72Bmi9n3JKJuwVWhdsHF/jo7NIHaISOHlXOpQosc8MwW/S0vg==, tarball: file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz}
+    resolution: {integrity: sha512-q9SSg4RijZKwYobB5k4W12mieEIkdtsRKVmII2cHLjACelp66BtDFpEWM8cSEVlm6M6slCLjvQ5uG+W0EHczjA==, tarball: file:../../dist-packages/lololabs-easyblocks-core-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
 
   '@lololabs/easyblocks-design-system@file:../../dist-packages/lololabs-easyblocks-design-system-1.0.0.tgz':
-    resolution: {integrity: sha512-f2T70FfmtpajgepdqSPy7ePCRFirSzH9/DozGSRjb4oHutqruSprk+sX5YY2oBqg8MudtMdSsmqb/GFzN4MJPg==, tarball: file:../../dist-packages/lololabs-easyblocks-design-system-1.0.0.tgz}
+    resolution: {integrity: sha512-CchlTQ/75gmC2ga3/IWOozKJWMMJLLqJE5UAH3cv5nWlnE8usQWa55bDShiag59RMEWjykUci3/Do/pldjXWkQ==, tarball: file:../../dist-packages/lololabs-easyblocks-design-system-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
 
   '@lololabs/easyblocks-editor@file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz':
-    resolution: {integrity: sha512-n3nYx9bpIy/hE0YclQvvDj8GakngNiUiDdg8E/X2NEKY2l+yIC4711Cdmh0G6h1znvOmmXHOAxKR2PdW6P+9pA==, tarball: file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz}
+    resolution: {integrity: sha512-IVB0NL2PrkceH4d44YBgqPBmOt2nFtqtMuANdit455PZlZxMBVMbh8JgAz/89H+2huf5VnFlj7/lPWV+mw1Nhg==, tarball: file:../../dist-packages/lololabs-easyblocks-editor-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0
@@ -395,7 +395,7 @@ packages:
     version: 1.0.0
 
   '@lololabs/easyblocks-utils@file:../../dist-packages/lololabs-easyblocks-utils-1.0.0.tgz':
-    resolution: {integrity: sha512-5Y3cucyG4wy0g+S53ts8dgved9XHSbGtiND/EmmdFW2D1vI1KmJuaatcW/XioxkjrsQuU1/qPH9UPMEajhiCgw==, tarball: file:../../dist-packages/lololabs-easyblocks-utils-1.0.0.tgz}
+    resolution: {integrity: sha512-XD4c48bJvBB1dGg52/NJ0DlRhy59wT2ix4/FhLzoBo0+zpuqu+E82HOXdTaV8iN8ytpddoMBYhduEPKVQpmj1w==, tarball: file:../../dist-packages/lololabs-easyblocks-utils-1.0.0.tgz}
     version: 1.0.0
     peerDependencies:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0

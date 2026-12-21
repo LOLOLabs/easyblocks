@@ -7,7 +7,7 @@ import {
   isResolvedCompoundExternalDataValue,
 } from "@lololabs/easyblocks-core";
 import { Select, SelectItem } from "@lololabs/easyblocks-design-system";
-import { dotNotationGet, toArray } from "@lololabs/easyblocks-utils";
+import { toArray } from "@lololabs/easyblocks-utils";
 import React, { ComponentType, useLayoutEffect } from "react";
 import {
   EditorContextType,
@@ -15,6 +15,7 @@ import {
   useEditorContext,
 } from "../../../../EditorContext";
 import { useEditorExternalData } from "../../../../EditorExternalDataProvider";
+import { resolveOwnerComponentPath } from "../../../../utils/resolveOwnerComponentPath";
 import {
   FieldMixedValue,
   InternalWidgetComponentProps,
@@ -54,13 +55,17 @@ const ExternalFieldComponent = (props: ExternalFieldProps) => {
           )
       : undefined;
 
-  const path = fieldNames[0].split(".").slice(0, -1).join(".");
-  const configId = dotNotationGet(editorContext.form.values, path)._id;
-  const externalReferenceLocationKey = getExternalReferenceLocationKey(
-    configId,
-    field.schemaProp.prop,
-    field.schemaProp.responsive ? editorContext.breakpointIndex : undefined
+  const { configId, relativeFieldPath } = resolveOwnerComponentPath(
+    editorContext.form.values,
+    fieldNames[0]
   );
+  const externalReferenceLocationKey = configId
+    ? getExternalReferenceLocationKey(
+        configId,
+        relativeFieldPath,
+        field.schemaProp.responsive ? editorContext.breakpointIndex : undefined
+      )
+    : "";
   const externalValue = externalReferenceLocationKey
     ? externalData[externalReferenceLocationKey]
     : undefined;

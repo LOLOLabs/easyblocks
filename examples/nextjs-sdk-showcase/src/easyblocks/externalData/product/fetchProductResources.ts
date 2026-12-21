@@ -7,12 +7,18 @@ import {
 import { fetchProductsByIds } from "@/data/shopify";
 
 import { PRODUCT_WIDGET_ID } from "./productShared";
+import { PRODUCT_TABLE_WIDGET_ID } from "./productTableWidget";
+
+const SUPPORTED_PRODUCT_WIDGET_IDS = new Set([
+  PRODUCT_WIDGET_ID,
+  PRODUCT_TABLE_WIDGET_ID,
+]);
 
 async function fetchProductResources(
   externalData: RequestedExternalData
 ): Promise<ExternalData> {
-  const allResources = Object.entries(externalData).filter(
-    ([, resource]) => resource.widgetId === PRODUCT_WIDGET_ID
+  const allResources = Object.entries(externalData).filter(([, resource]) =>
+    SUPPORTED_PRODUCT_WIDGET_IDS.has(resource.widgetId)
   );
 
   if (allResources.length === 0) {

@@ -11,6 +11,8 @@ import { showcaseBackend } from "./backend";
 import { buttonComponentDefinition } from "./components/Button/Button.definition";
 import { buttonGroupDefinition } from "./components/ButtonGroup/ButtonGroup.definition";
 import { codeDefinition } from "./components/Code/Code.definition";
+import { externalDataSectionDefinition } from "./components/ExternalDataSection/ExternalDataSection.definition";
+import { featureListSectionDefinition } from "./components/FeatureListSection/FeatureListSection.definition";
 import { gridComponentDefinition } from "./components/Grid/Grid.definition";
 import { imageComponentDefinition } from "./components/Image/Image.definition";
 import {
@@ -27,6 +29,7 @@ import { mockImageWidget } from "./externalData/mockMedia/mockImageWidget";
 import { pexelsImageWidget } from "./externalData/pexels/pexelsImageWidget";
 import { pexelsVideoWidget } from "./externalData/pexels/pexelsVideoWidget";
 import { productWidget } from "./externalData/product/productWidget";
+import { productTableWidget } from "./externalData/product/productTableWidget";
 import { templates } from "./templates/templates";
 
 export const easyblocksConfig: Config = {
@@ -62,6 +65,8 @@ export const easyblocksConfig: Config = {
     textLinkDefinition,
     simpleBannerDefinition,
     codeDefinition,
+    featureListSectionDefinition,
+    externalDataSectionDefinition,
   ],
   types: {
     "@easyblocks/image": {
@@ -74,7 +79,7 @@ export const easyblocksConfig: Config = {
     },
     product: {
       type: "external",
-      widgets: [productWidget],
+      widgets: [productWidget, productTableWidget],
     },
     url: {
       type: "inline",

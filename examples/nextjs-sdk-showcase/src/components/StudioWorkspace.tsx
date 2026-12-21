@@ -173,6 +173,9 @@ function getDefinitionLabel(componentId: string): string {
 function getNestedCountLabel(entry: NoCodeComponentEntry): string | null {
   if (Array.isArray(entry.Cards)) return `${entry.Cards.length} cards`;
   if (Array.isArray(entry.Items)) return `${entry.Items.length} items`;
+  if (Array.isArray(entry.items)) return `${entry.items.length} items`;
+  if (Array.isArray(entry.curatedItems))
+    return `${entry.curatedItems.length} products`;
   if (Array.isArray(entry.Buttons)) return `${entry.Buttons.length} buttons`;
   if (Array.isArray(entry.CoverCard) && entry.CoverCard.length > 0)
     return "Cover";
@@ -700,6 +703,10 @@ export function StudioWorkspace() {
                   ? "Simple"
                   : page.id === "product"
                   ? "Product"
+                  : page.id === "arrays"
+                  ? "Arrays"
+                  : page.id === "external-data"
+                  ? "External"
                   : page.title;
               return (
                 <button

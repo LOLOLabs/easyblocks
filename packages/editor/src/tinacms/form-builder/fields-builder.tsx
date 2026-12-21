@@ -11,6 +11,7 @@ import styled, { css } from "styled-components";
 import { useEditorContext } from "../../EditorContext";
 import { Form } from "../../form";
 import {
+  ArrayFieldPlugin,
   BlockFieldPlugin,
   ExternalFieldPlugin,
   FieldMetaWrapper,
@@ -68,6 +69,7 @@ const FIELD_COMPONENTS: Map<string, FieldPlugin> = [
   TokenFieldPlugin,
   IdentityFieldPlugin,
   LocalFieldPlugin,
+  ArrayFieldPlugin,
 ].reduce((map, plugin) => {
   return map.set(plugin.name, plugin);
 }, new Map<string, FieldPlugin>());

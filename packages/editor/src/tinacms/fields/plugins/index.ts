@@ -5,6 +5,7 @@ export * from "./TextFieldPlugin";
 export * from "./ToggleFieldPlugin";
 export * from "./TokenField/TokenFieldPlugin";
 export * from "./IdentityFieldPlugin";
+export { ArrayFieldPlugin } from "./ArrayFieldPlugin";
 export { BlockFieldPlugin } from "./BlockFieldPlugin";
 export { ExternalFieldPlugin } from "./ExternalField/ExternalField";
 export { ResponsiveFieldPlugin } from "./ResponsiveField/ResponsiveFieldPlugin";

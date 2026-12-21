@@ -1,4 +1,5 @@
 import {
+  ArraySchemaProp,
   ComponentCollectionLocalisedSchemaProp,
   ComponentCollectionSchemaProp,
   ComponentPickerType,
@@ -63,6 +64,12 @@ export function isSchemaPropComponentOrComponentCollection(
   );
 }
 
+export function isSchemaPropArray(
+  schemaProp: SchemaProp
+): schemaProp is ArraySchemaProp {
+  return schemaProp.type === "array";
+}
+
 export function isSchemaPropActionTextModifier(schemaProp: SchemaProp) {
   return (
     schemaProp.type === "component" &&
@@ -93,6 +100,7 @@ const internalTypes = new Set<SchemaProp["type"]>([
   "position",
   "component$$$",
   "component-collection-localised",
+  "array",
   "aspectRatio",
   "containerWidth",
   "boxShadow",

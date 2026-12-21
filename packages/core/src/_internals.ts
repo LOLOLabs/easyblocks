@@ -7,7 +7,11 @@ export { buildText } from "./compiler/builtins/$text/buildText";
 export { useTextValue } from "./compiler/builtins/useTextValue";
 export { compileInternal } from "./compiler/compileInternal";
 export { configTraverse } from "./compiler/configTraverse";
-export { getSchemaDefinition } from "./compiler/definitions";
+export {
+  createNormalizedArrayItem,
+  getSchemaDefinition,
+} from "./compiler/definitions";
+export { getTinaField } from "./compiler/tinaFieldProviders";
 export { duplicateConfig } from "./compiler/duplicateConfig";
 export {
   findComponentDefinition,
