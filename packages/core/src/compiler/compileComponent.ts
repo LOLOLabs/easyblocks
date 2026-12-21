@@ -19,6 +19,7 @@ import {
 } from "../responsiveness";
 import {
   AnyEditingField,
+  ArraySchemaProp,
   ChildComponentEditingInfo,
   CompilationMetadata,
   CompiledCustomComponentConfig,
@@ -64,6 +65,7 @@ import {
   Component$$$SchemaProp,
   isExternalSchemaProp,
   isSchemaPropActionTextModifier,
+  isSchemaPropArray,
   isSchemaPropCollection,
   isSchemaPropComponent,
   isSchemaPropComponentCollectionLocalised,
@@ -312,6 +314,14 @@ export function compileComponent(
           $width,
           (schemaProp as SpaceSchemaProp).params?.autoConstant ??
             DEFAULT_SPACE_AUTO_CONSTANT
+        );
+      }
+
+      if (isSchemaPropArray(schemaProp)) {
+        ownPropsAfterAuto.values[schemaProp.prop] = fillArrayResponsiveValues(
+          ownPropsAfterAuto.values[schemaProp.prop],
+          schemaProp,
+          compilationContext
         );
       }
     });
@@ -1907,6 +1917,51 @@ function toAbsolutePath(path: string, configPrefix: string | undefined) {
   }
 
   return path;
+}
+
+function fillArrayResponsiveValues(
+  items: unknown,
+  arraySchemaProp: ArraySchemaProp,
+  compilationContext: CompilationContextType
+): unknown {
+  if (!Array.isArray(items)) {
+    return items;
+  }
+
+  const devicesWidths = getDevicesWidths(compilationContext.devices);
+
+  return items.map((item) => {
+    if (!item || typeof item !== "object") {
+      return item;
+    }
+
+    const nextItem: Record<string, any> = { ...(item as Record<string, any>) };
+
+    arraySchemaProp.arrayFields.forEach((subProp) => {
+      let subVal = nextItem[subProp.prop];
+
+      if (isSchemaPropArray(subProp)) {
+        nextItem[subProp.prop] = fillArrayResponsiveValues(
+          subVal,
+          subProp,
+          compilationContext
+        );
+        return;
+      }
+
+      if (isSchemaPropTokenized(subProp)) {
+        subVal = applyAutoUsingResponsiveTokens(subVal, compilationContext);
+      }
+
+      nextItem[subProp.prop] = responsiveValueFill(
+        subVal,
+        compilationContext.devices,
+        devicesWidths
+      );
+    });
+
+    return nextItem;
+  });
 }
 
 function isSchemaPropTokenized(schemaProp: SchemaProp) {

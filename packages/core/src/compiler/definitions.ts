@@ -8,8 +8,10 @@ import {
   responsiveValueFill,
   responsiveValueFlatten,
   responsiveValueMap,
+  responsiveValueNormalize,
 } from "../responsiveness";
 import {
+  ArraySchemaProp,
   BooleanSchemaProp,
   CompiledComponentConfig,
   CompiledLocalTextReference,
@@ -43,6 +45,7 @@ import {
   TrulyResponsiveValue,
 } from "../types";
 import { CompilationCache } from "./CompilationCache";
+import { applyAutoUsingResponsiveTokens } from "./applyAutoUsingResponsiveTokens";
 import { buildRichTextNoCodeEntry } from "./builtins/$richText/builders";
 import { compileComponent } from "./compileComponent";
 import { getDevicesWidths } from "./devices";
@@ -50,7 +53,7 @@ import {
   findComponentDefinitionById,
   findComponentDefinitionsByType,
 } from "./findComponentDefinition";
-import { Component$$$SchemaProp } from "./schema";
+import { Component$$$SchemaProp, isExternalSchemaProp } from "./schema";
 import {
   CompilationContextType,
   ContextProps,
@@ -130,6 +133,11 @@ type Component$$$SchemaPropDefinition = SchemaPropDefinition<
   NoCodeComponentEntry
 >;
 
+type ArraySchemaPropDefinition = SchemaPropDefinition<
+  Array<Record<string, any>>,
+  Array<Record<string, any>>
+>;
+
 export type SchemaPropDefinitionProviders = {
   text: (
     schemaProp: TextSchemaProp,
@@ -182,6 +190,10 @@ export type SchemaPropDefinitionProviders = {
     ResponsiveValue<Position>,
     ResponsiveValue<Position>
   >;
+  array: (
+    schemaProp: ArraySchemaProp,
+    compilationContext: CompilationContextType
+  ) => ArraySchemaPropDefinition;
   custom: (
     schemaProp: ExternalSchemaProp | LocalSchemaProp | TokenSchemaProp,
     compilationContext: CompilationContextType
@@ -648,6 +660,123 @@ export const schemaPropDefinitions: SchemaPropDefinitionProviders = {
         }
 
         return value;
+      },
+    };
+  },
+  array: (schemaProp, compilationContext): ArraySchemaPropDefinition => {
+    return {
+      normalize: (x: any) => {
+        if (Array.isArray(x)) {
+          return x.map((item) =>
+            normalizeArrayItem(
+              item && typeof item === "object" ? item : undefined,
+              schemaProp,
+              compilationContext
+            )
+          );
+        }
+
+        if (Array.isArray(schemaProp.defaultValue)) {
+          return schemaProp.defaultValue.map((item) =>
+            normalizeArrayItem(
+              item && typeof item === "object" ? item : undefined,
+              schemaProp,
+              compilationContext
+            )
+          );
+        }
+
+        const minCount = schemaProp.min ?? 0;
+        if (minCount > 0) {
+          return Array.from({ length: minCount }, (_, index) =>
+            createNormalizedArrayItem(schemaProp, index, compilationContext)
+          );
+        }
+
+        return [];
+      },
+      compile: (
+        items,
+        contextProps,
+        serializedDefinitions,
+        editingInfoComponent,
+        configPrefix,
+        cache
+      ) => {
+        if (!Array.isArray(items)) {
+          return [];
+        }
+
+        const devicesWidths = getDevicesWidths(compilationContext.devices);
+
+        return items.map((item, itemIndex) => {
+          const compiledItem: Record<string, any> = {};
+
+          schemaProp.arrayFields.forEach((subProp) => {
+            let subVal =
+              item && typeof item === "object" ? item[subProp.prop] : undefined;
+
+            if (
+              isTokenizedSchemaPropType(subProp.type) &&
+              isTrulyResponsiveValue(subVal)
+            ) {
+              subVal = applyAutoUsingResponsiveTokens(
+                subVal,
+                compilationContext
+              );
+            }
+
+            if (isTrulyResponsiveValue(subVal)) {
+              subVal = responsiveValueFill(
+                subVal,
+                compilationContext.devices,
+                devicesWidths
+              );
+            }
+
+            const subDef = getSchemaDefinition(subProp, compilationContext);
+            let compiledSubVal: any = subDef.compile(
+              subVal as any,
+              contextProps,
+              serializedDefinitions,
+              editingInfoComponent,
+              `${configPrefix}.${itemIndex}.${subProp.prop}`,
+              cache
+            );
+
+            if (
+              subProp.type === "text" &&
+              compiledSubVal &&
+              typeof compiledSubVal === "object" &&
+              "value" in compiledSubVal &&
+              "id" in compiledSubVal &&
+              typeof (compiledSubVal as CompiledLocalTextReference).id ===
+                "string" &&
+              (compiledSubVal as CompiledLocalTextReference).id.startsWith(
+                "local."
+              )
+            ) {
+              compiledSubVal = (compiledSubVal as CompiledLocalTextReference)
+                .value;
+            } else if (
+              subProp.type !== "text" &&
+              subProp.type !== "array" &&
+              !isExternalSchemaProp(subProp, compilationContext.types)
+            ) {
+              compiledSubVal = responsiveValueNormalize(
+                compiledSubVal,
+                compilationContext.devices
+              );
+            }
+
+            compiledItem[subProp.prop] = compiledSubVal;
+          });
+
+          return compiledItem;
+        });
+      },
+      getHash: (value) => {
+        return Array.isArray(value) ? JSON.stringify(value) : undefined;
       },
     };
   },
@@ -1358,7 +1487,7 @@ export function normalizeComponent(
           Array.isArray(normalizedProp)
         ) {
           normalizedProp = ensureCollectionItemProps(
-            normalizedProp,
+            normalizedProp as NoCodeComponentEntry[],
             componentDefinition.id,
             collectionProp,
             compilationContext
@@ -1457,6 +1586,59 @@ export function getSchemaDefinition<
         schemaPropDefinitions[schemaProp.type];
 
   return provider(schemaProp as any, compilationContext);
+}
+
+function isTokenizedSchemaPropType(type: string): boolean {
+  return (
+    type === "color" ||
+    type === "space" ||
+    type === "font" ||
+    type === "aspectRatio" ||
+    type === "boxShadow" ||
+    type === "containerWidth"
+  );
+}
+
+function normalizeArrayItem(
+  rawItem: Record<string, any> | undefined,
+  schemaProp: ArraySchemaProp,
+  compilationContext: CompilationContextType
+): Record<string, any> {
+  const normalizedItem: Record<string, any> = {};
+
+  schemaProp.arrayFields.forEach((subProp) => {
+    let rawVal = rawItem ? rawItem[subProp.prop] : undefined;
+
+    if (subProp.type === "text" && typeof rawVal === "string") {
+      rawVal = {
+        id: "local." + uniqueId(),
+        value: {
+          [compilationContext.contextParams.locale]: rawVal,
+        },
+        widgetId: "@easyblocks/local-text",
+      };
+    }
+
+    normalizedItem[subProp.prop] = getSchemaDefinition(
+      subProp,
+      compilationContext
+    ).normalize(rawVal);
+  });
+
+  return normalizedItem;
+}
+
+export function createNormalizedArrayItem(
+  schemaProp: ArraySchemaProp,
+  index: number,
+  compilationContext: CompilationContextType
+): Record<string, any> {
+  const rawDefaults =
+    typeof schemaProp.defaultItemProps === "function"
+      ? schemaProp.defaultItemProps(index)
+      : schemaProp.defaultItemProps;
+
+  return normalizeArrayItem(rawDefaults, schemaProp, compilationContext);
 }
 
 export function resolveLocalisedValue<T>(

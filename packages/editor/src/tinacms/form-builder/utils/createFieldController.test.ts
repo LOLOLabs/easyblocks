@@ -553,6 +553,88 @@ describe("cache invalidation", () => {
   });
 });
 
+describe("array fields", () => {
+  test("single-param onChange stores full array instead of slicing first element", () => {
+    const editorContext = createTestEditorContext();
+    editorContext.form.change("", {
+      _id: "sec-1",
+      _component: "$ComponentWithArrayAndChange",
+      prop1: { $res: true, b4: "1" },
+      prop2: "2",
+      items: [{ title: "First" }],
+    });
+    editorContext.definitions.components.push({
+      id: "$ComponentWithArrayAndChange",
+      schema: [
+        { prop: "prop1", type: "string" },
+        { prop: "prop2", type: "string" },
+        {
+          prop: "items",
+          type: "array",
+          arrayFields: [{ prop: "title", type: "string" }],
+        },
+      ],
+      change: ({ prop, newValue }) => {
+        if (prop === "prop1") {
+          return { prop1: newValue };
+        }
+        return undefined;
+      },
+    });
+
+    const arrayField: AnyTinaField = {
+      component: "array",
+      name: "items",
+      schemaProp: {
+        type: "array",
+        prop: "items",
+        arrayFields: [{ prop: "title", type: "string" }],
+      },
+    };
+
+    const { onChange, getValue } = createFieldController({
+      field: arrayField,
+      editorContext,
+    });
+
+    const nextItems = [{ title: "First" }, { title: "Second" }];
+    onChange(nextItems);
+
+    expect(getValue()).toEqual(nextItems);
+  });
+
+  test("updating nested array sub-field updates item directly without invoking parent change hook", () => {
+    const editorContext = createTestEditorContext();
+    editorContext.form.change("", {
+      _id: "sec-1",
+      _component: "$ComponentWithCalculatedValue",
+      prop1: { $res: true, b4: "1" },
+      prop2: "2",
+      propCalculated: { $res: true, b4: "3" },
+      items: [{ title: "Old title" }],
+    });
+
+    const subField: AnyTinaField = {
+      component: "text",
+      name: "items.0.title",
+      schemaProp: {
+        type: "string",
+        prop: "title",
+      },
+    };
+
+    const { onChange, getValue } = createFieldController({
+      field: subField,
+      editorContext,
+    });
+
+    onChange("Updated title");
+
+    expect(getValue()).toBe("Updated title");
+    expect(editorContext.form.values.items[0].title).toBe("Updated title");
+  });
+});
+
 function createTestEditorContext(): EditorContextType {
   const testForm = createTestForm();
 

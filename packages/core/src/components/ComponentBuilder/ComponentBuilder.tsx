@@ -1,6 +1,7 @@
 import React, { ComponentType, Fragment, ReactElement } from "react";
 import { findComponentDefinitionById } from "../../compiler/findComponentDefinition";
 import {
+  isSchemaPropArray,
   isSchemaPropComponent,
   isSchemaPropComponentOrComponentCollection,
 } from "../../compiler/schema";
@@ -26,6 +27,7 @@ import {
 } from "../../responsiveness";
 import { resop } from "../../responsiveness/resop";
 import {
+  ArraySchemaProp,
   CompilationMetadata,
   CompiledComponentConfig,
   CompiledLocalTextReference,
@@ -490,6 +492,76 @@ function getComponent(
   return component;
 }
 
+function isExternalReferenceShape(value: unknown): boolean {
+  return (
+    (!isTrulyResponsiveValue(value) &&
+      typeof value === "object" &&
+      value !== null &&
+      "id" in value &&
+      "widgetId" in value &&
+      !("value" in value)) ||
+    (isTrulyResponsiveValue(value) &&
+      responsiveValueValues(value).every(
+        (v) =>
+          typeof v === "object" &&
+          v !== null &&
+          "id" in v &&
+          "widgetId" in v &&
+          !("value" in v)
+      ))
+  );
+}
+
+function resolveArrayExternalProps(
+  items: unknown[],
+  arraySchemaProp: ArraySchemaProp,
+  configId: string,
+  fieldPathPrefix: string,
+  externalData: ExternalData
+): unknown[] {
+  return items.map((item, index) => {
+    if (!item || typeof item !== "object") {
+      return item;
+    }
+
+    const record = item as Record<string, any>;
+    const resolvedItem: Record<string, any> = { ...record };
+
+    arraySchemaProp.arrayFields.forEach((subProp) => {
+      const subVal = record[subProp.prop];
+      const subFieldPath = `${fieldPathPrefix}.${index}.${subProp.prop}`;
+
+      if (isSchemaPropArray(subProp) && Array.isArray(subVal)) {
+        resolvedItem[subProp.prop] = resolveArrayExternalProps(
+          subVal,
+          subProp,
+          configId,
+          subFieldPath,
+          externalData
+        );
+      } else if (
+        subProp.type === "text" &&
+        typeof subVal === "object" &&
+        subVal !== null &&
+        isLocalTextReference(subVal as LocalTextReference, "text")
+      ) {
+        resolvedItem[subProp.prop] = (
+          subVal as unknown as CompiledLocalTextReference
+        ).value;
+      } else if (isExternalReferenceShape(subVal)) {
+        resolvedItem[subProp.prop] = resolveExternalValue(
+          subVal as ResponsiveValue<ExternalReference>,
+          configId,
+          { ...subProp, prop: subFieldPath } as ExternalSchemaProp,
+          externalData
+        );
+      }
+    });
+
+    return resolvedItem;
+  });
+}
+
 function mapExternalProps(
   props: Record<string, unknown>,
   configId: string,
@@ -508,31 +580,22 @@ function mapExternalProps(
         LocalReference | ExternalReference
       >;
 
-      if (
+      if (isSchemaPropArray(schemaProp) && Array.isArray(props[propName])) {
+        resultsProps[propName] = resolveArrayExternalProps(
+          props[propName] as unknown[],
+          schemaProp,
+          configId,
+          propName,
+          externalData
+        );
+      } else if (
         schemaProp.type === "text" &&
         isLocalTextReference(propValue as LocalTextReference, "text")
       ) {
         resultsProps[propName] = (
           propValue as unknown as CompiledLocalTextReference
         ).value;
-      } else if (
-        // FIXME: this is a mess
-        (!isTrulyResponsiveValue(propValue) &&
-          typeof propValue === "object" &&
-          propValue !== null &&
-          "id" in propValue &&
-          "widgetId" in propValue &&
-          !("value" in propValue)) ||
-        (isTrulyResponsiveValue(propValue) &&
-          responsiveValueValues(propValue).every(
-            (v) =>
-              typeof v === "object" &&
-              v !== null &&
-              "id" in v &&
-              "widgetId" in v &&
-              !("value" in v)
-          ))
-      ) {
+      } else if (isExternalReferenceShape(propValue)) {
         resultsProps[propName] = resolveExternalValue(
           propValue,
           configId,

@@ -1,6 +1,7 @@
 import { assertDefined } from "@lololabs/easyblocks-utils";
 import {
   AnyTinaField,
+  ArraySchemaProp,
   BooleanSchemaProp,
   ComponentCollectionLocalisedSchemaProp,
   ComponentCollectionSchemaProp,
@@ -79,6 +80,7 @@ type TinaFieldProviders = {
   external: FieldProvider<ExternalSchemaProp>;
   custom: FieldProvider<ExternalSchemaProp | LocalSchemaProp | TokenSchemaProp>;
   position: FieldProvider<PositionSchemaProp>;
+  array: FieldProvider<ArraySchemaProp>;
 };
 
 const tinaFieldProviders: TinaFieldProviders = {
@@ -218,6 +220,13 @@ const tinaFieldProviders: TinaFieldProviders = {
       ...getCommonFieldProps(schemaProp),
       component: "responsive2",
       subComponent: "position",
+    };
+  },
+  array: (schemaProp) => {
+    return {
+      ...getCommonFieldProps(schemaProp),
+      component: "array",
+      layout: schemaProp.layout ?? "column",
     };
   },
   custom: (schemaProp, editorContext, value) => {

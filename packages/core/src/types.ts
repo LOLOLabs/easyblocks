@@ -231,7 +231,7 @@ export interface TokenSchemaProp
       extraValues: Array<any | { value: any; label: string }>;
     }> {}
 
-export type SchemaProp =
+export type ArrayItemSchemaProp =
   | StringSchemaProp
   | NumberSchemaProp
   | BooleanSchemaProp
@@ -243,13 +243,29 @@ export type SchemaProp =
   | StringTokenSchemaProp
   | IconSchemaProp
   | TextSchemaProp
-  | ComponentSchemaProp
-  | ComponentCollectionSchemaProp
-  | ComponentCollectionLocalisedSchemaProp
   | PositionSchemaProp
   | ExternalSchemaProp
   | LocalSchemaProp
-  | TokenSchemaProp;
+  | TokenSchemaProp
+  | ArraySchemaProp;
+
+export interface ArraySchemaProp
+  extends ValueSchemaProp<"array", Array<Record<string, any>>, "never"> {
+  arrayFields: Array<ArrayItemSchemaProp>;
+  defaultItemProps?:
+    | Record<string, any>
+    | ((index: number) => Record<string, any>);
+  getItemSummary?: (item: Record<string, any>, index: number) => string;
+  min?: number;
+  max?: number;
+  addItemLabel?: string;
+}
+
+export type SchemaProp =
+  | ArrayItemSchemaProp
+  | ComponentSchemaProp
+  | ComponentCollectionSchemaProp
+  | ComponentCollectionLocalisedSchemaProp;
 
 export type AnyValueSchemaProp =
   | StringSchemaProp
@@ -264,7 +280,8 @@ export type AnyValueSchemaProp =
   | IconSchemaProp
   | TextSchemaProp
   | PositionSchemaProp
-  | ExternalSchemaProp;
+  | ExternalSchemaProp
+  | ArraySchemaProp;
 
 interface CustomComponentShared {
   id: string;

@@ -12,6 +12,7 @@ export * from "./Toggle";
 export * from "./modals/Modal";
 export * from "./rows/BasicRow";
 export * from "./SimplePicker";
+export * from "./ExternalDataPicker";
 export * from "./Slider";
 export * from "./ThumbnailButton";
 export * from "./FormElement";

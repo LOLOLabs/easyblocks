@@ -7,6 +7,7 @@ import {
   responsiveValueEntries,
 } from "../../responsiveness";
 import {
+  ArraySchemaProp,
   CompilerModule,
   ExternalReference,
   ExternalSchemaProp,
@@ -19,8 +20,87 @@ import { createCompilationContext } from "../createCompilationContext";
 import { findComponentDefinition } from "../findComponentDefinition";
 import { normalize } from "../normalize";
 import { normalizeInput } from "../normalizeInput";
-import { isExternalSchemaProp, isSchemaPropComponent } from "../schema";
+import {
+  isExternalSchemaProp,
+  isSchemaPropArray,
+  isSchemaPropComponent,
+} from "../schema";
 import type { CompilationContextType } from "../types";
+
+function collectArrayExternals(
+  items: unknown,
+  arraySchemaProp: ArraySchemaProp,
+  configId: string,
+  fieldPathPrefix: string,
+  compilationContext: CompilationContextType,
+  result: ExternalWithSchemaProp[]
+) {
+  if (!Array.isArray(items)) {
+    return;
+  }
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+
+    const record = item as Record<string, any>;
+
+    arraySchemaProp.arrayFields.forEach((subProp) => {
+      const subVal = record[subProp.prop];
+      const subFieldPath = `${fieldPathPrefix}.${i}.${subProp.prop}`;
+
+      if (isSchemaPropArray(subProp)) {
+        collectArrayExternals(
+          subVal,
+          subProp,
+          configId,
+          subFieldPath,
+          compilationContext,
+          result
+        );
+        return;
+      }
+
+      if (
+        subVal === undefined ||
+        subVal === null ||
+        (subProp.type === "text" &&
+          (typeof subVal === "string" ||
+            isLocalTextReference(subVal, "text"))) ||
+        (subProp.type !== "text" &&
+          !isExternalSchemaProp(subProp, compilationContext.types))
+      ) {
+        return;
+      }
+
+      if (isTrulyResponsiveValue(subVal)) {
+        responsiveValueEntries(subVal).forEach(([breakpoint, currentValue]) => {
+          if (currentValue === undefined) {
+            return;
+          }
+
+          result.push({
+            id: getExternalReferenceLocationKey(
+              configId,
+              subFieldPath,
+              breakpoint
+            ),
+            schemaProp: subProp as ExternalSchemaProp,
+            externalReference: currentValue as ExternalReference,
+          });
+        });
+      } else {
+        result.push({
+          id: getExternalReferenceLocationKey(configId, subFieldPath),
+          schemaProp: subProp as ExternalSchemaProp,
+          externalReference: subVal as ExternalReference,
+        });
+      }
+    });
+  }
+}
 
 export function findExternalsInternal(
   normalizedConfig: NoCodeComponentEntry,
@@ -88,6 +168,18 @@ export function findExternalsInternal(
             }
           }
         }
+        return;
+      }
+
+      if (isSchemaPropArray(schemaProp)) {
+        collectArrayExternals(
+          value,
+          schemaProp,
+          configId,
+          schemaProp.prop,
+          compilationContext,
+          result
+        );
         return;
       }
 

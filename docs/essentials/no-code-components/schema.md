@@ -866,6 +866,40 @@ To put more emphasise on some cards we would like to make them occupy 2 columns 
 }
 ```
 
+## Array (inline structured lists)
+
+When you need repeatable structured data stored directly inside a component's No-Code Entry (without building an external CMS or creating canvas child components), use the built-in `array` field type.
+
+```typescript
+{
+  prop: "items",
+  label: "Items",
+  type: "array",
+  min: 1,
+  max: 12,
+  addItemLabel: "Add item",
+  getItemSummary: (item, index) => item.title || `Item ${index + 1}`,
+  defaultItemProps: (index) => ({
+    title: `Item ${index + 1}`,
+    metric: (index + 1) * 10,
+    highlighted: false,
+  }),
+  arrayFields: [
+    { prop: "title", label: "Title", type: "string" },
+    { prop: "metric", label: "Metric", type: "number" },
+    { prop: "category", label: "Category", type: "select", params: { options: ["Feature", "Pricing", "FAQ"] } },
+    { prop: "highlighted", label: "Highlighted", type: "boolean" },
+    { prop: "accentColor", label: "Accent Color", type: "color" },
+    { prop: "product", label: "Linked Product", type: "product", optional: true }, // external reference inside array item
+  ],
+}
+```
+
+- Supports built-in scalar fields (`string`, `number`, `boolean`, `select`, `radio-group`, `text`, `position`), token fields (`color`, `space`, `font`, `icon`, `aspectRatio`, `boxShadow`, `containerWidth`), custom `inline` / `token` / `external` types, and nested `array` fields.
+- Canvas component slots (`component`, `component-collection`, `component-collection-localised`) are not allowed inside `arrayFields`.
+- Editors can add, expand/collapse, reorder, duplicate, and remove items directly from the right sidebar.
+- Inline sub-fields are saved directly in the document JSON; `external` sub-fields still save only `{ id, widgetId, key? }` references and resolve dynamically via `onExternalDataChange` / `buildDocument()`.
+
 ## Custom types
 
 Easyblocks allows to add custom types. Read the [Custom types](../custom-types.md) guide to learn more.

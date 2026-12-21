@@ -23,7 +23,7 @@ import {
   Typography,
 } from "@lololabs/easyblocks-design-system";
 import { dotNotationGet, toArray, uniqueId } from "@lololabs/easyblocks-utils";
-import React, { ReactNode, useState } from "react";
+import React, { ReactNode } from "react";
 import styled, { css } from "styled-components";
 import { useConfigAfterAuto } from "../../../ConfigAfterAutoContext";
 import {
@@ -38,6 +38,7 @@ import { isMixedFieldValue } from "../components/isMixedFieldValue";
 import type { ResponsiveFieldDefinition } from "./ResponsiveField/responsiveFieldController";
 import { Tooltip, TooltipArrow, TooltipBody } from "./Tooltip";
 import { useTooltip } from "./useTooltip";
+import { resolveOwnerComponentPath } from "../../../utils/resolveOwnerComponentPath";
 
 type ExtraFieldMetaWrapperFields = {
   layout?: "column" | "row";
@@ -139,29 +140,39 @@ export function FieldMetaWrapper<
   const { schemaProp } = field;
   const isExternalField =
     isExternalSchemaProp(schemaProp, editorContext.types) ||
-    (schemaProp.type === "text" && !input.value.id?.startsWith("local."));
-  const componentPaths = fieldNames.map((fieldName) =>
-    fieldName[0].split(".").slice(0, -1).join(".")
-  );
+    (schemaProp.type === "text" && !input.value?.id?.startsWith?.("local."));
   const fieldValues = fieldNames.map((f) => dotNotationGet(configAfterAuto, f));
-  const configs = componentPaths.map((c) => dotNotationGet(configAfterAuto, c));
   const externalValues = isExternalField
-    ? configs.map(
-        (c) =>
-          externalData[
-            getExternalReferenceLocationKey(
-              focussedField.length === 0 ? "$" : c._id,
-              schemaProp.prop,
-              isTrulyResponsiveValue(input.value)
-                ? responsiveValueFindDeviceWithDefinedValue(
-                    input.value,
-                    editorContext.breakpointIndex,
-                    editorContext.devices
-                  )?.id
-                : undefined
-            )
-          ]
-      )
+    ? fieldNames.map((f) => {
+        const { ownerPath, ownerComponent } = resolveOwnerComponentPath(
+          configAfterAuto,
+          f
+        );
+        const ownerConfigId =
+          focussedField.length === 0 && ownerPath === ""
+            ? "$"
+            : ownerComponent?._id;
+        if (!ownerConfigId) {
+          return undefined;
+        }
+        const { relativeFieldPath } = resolveOwnerComponentPath(
+          configAfterAuto,
+          f
+        );
+        return externalData[
+          getExternalReferenceLocationKey(
+            ownerConfigId,
+            relativeFieldPath,
+            isTrulyResponsiveValue(input.value)
+              ? responsiveValueFindDeviceWithDefinedValue(
+                  input.value,
+                  editorContext.breakpointIndex,
+                  editorContext.devices
+                )?.id
+              : undefined
+          )
+        ];
+      })
     : undefined;
 
   const currentBreakpointFieldValues = fieldValues.map((v) =>
@@ -170,9 +181,11 @@ export function FieldMetaWrapper<
 
   const isLoadingExternalValue =
     isExternalField &&
-    externalValues?.length === 0 &&
+    (externalValues?.length === 0 ||
+      externalValues?.every((v) => v === undefined)) &&
     currentBreakpointFieldValues.every(
       (v) =>
+        v &&
         !isEmptyExternalReference(v) &&
         !isIdReferenceToDocumentExternalValue(v.id)
     );
@@ -218,10 +231,11 @@ export function FieldMetaWrapper<
           {resolvedLayout === "column" &&
             (isExternalSchemaProp(schemaProp, editorContext.types) ||
               schemaProp.type === "text") &&
-            !isMixedValue && (
+            !isMixedValue &&
+            (currentBreakpointFieldValues[0] ?? input.value) && (
               <WidgetsSelect
                 schemaProp={schemaProp}
-                value={currentBreakpointFieldValues[0]}
+                value={currentBreakpointFieldValues[0] ?? input.value}
                 onChange={(widgetId) => {
                   if (widgetId === "@easyblocks/local-text") {
                     const newFieldValue: LocalTextReference = {
@@ -264,11 +278,13 @@ export function FieldMetaWrapper<
 
       <FieldInputWrapper layout={resolvedLayout}>{content}</FieldInputWrapper>
 
-      {!isMixedFieldValue &&
+      {!isMixedValue &&
         isExternalField &&
-        externalValues!.length > 0 &&
-        "error" in externalValues![0] && (
-          <FieldError>{externalValues![0].error.message}</FieldError>
+        externalValues !== undefined &&
+        externalValues.length > 0 &&
+        externalValues[0] !== undefined &&
+        "error" in externalValues[0] && (
+          <FieldError>{externalValues[0].error.message}</FieldError>
         )}
     </FieldWrapper>
   );
@@ -286,7 +302,6 @@ function WidgetsSelect({
   isRootComponent: boolean;
 }) {
   const editorContext = useEditorContext();
-  const [selectedWidgetId, setSelectedWidgetId] = useState(value.widgetId);
 
   const widgets = (
     editorContext.types[schemaProp.type] as EditorExternalTypeDefinition
@@ -311,12 +326,13 @@ function WidgetsSelect({
     return null;
   }
 
+  const selectedWidgetId = value?.widgetId ?? availableWidgets[0]?.id ?? "";
+
   return (
     <FieldLabelIconWrapper>
       <Select
         value={selectedWidgetId}
         onChange={(widgetId) => {
-          setSelectedWidgetId(widgetId);
           onChange(widgetId);
         }}
       >

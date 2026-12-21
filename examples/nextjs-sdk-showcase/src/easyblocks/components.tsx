@@ -9,6 +9,8 @@ import { CoverCard } from "./components/BannerCard/CoverCard/CoverCard";
 import { Button } from "./components/Button/Button";
 import { ButtonGroup } from "./components/ButtonGroup/ButtonGroup";
 import { Code } from "./components/Code/Code";
+import { ExternalDataSection } from "./components/ExternalDataSection/ExternalDataSection";
+import { FeatureListSection } from "./components/FeatureListSection/FeatureListSection";
 import { Grid } from "./components/Grid/Grid";
 import { Image } from "./components/Image/Image";
 import { RootSectionStack } from "./components/RootSectionStack/RootSectionStack";
@@ -40,6 +42,8 @@ const components = {
   TextLink,
   SimpleBanner,
   Code,
+  FeatureListSection,
+  ExternalDataSection,
 };
 
 export { components, components as easyblocksComponents };

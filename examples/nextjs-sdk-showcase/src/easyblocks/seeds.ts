@@ -139,6 +139,245 @@ function makeSimpleBannerEntry(): NoCodeComponentEntry {
   };
 }
 
+function makeFeatureListGridEntry(): NoCodeComponentEntry {
+  return {
+    _id: uniqueId(),
+    _component: "FeatureListSection",
+    heading: "Built-In Inline Array (Grid)",
+    subheading:
+      "Click any card area to select this section, then open 'Items' in the right sidebar to add, edit, reorder, duplicate, or remove items. Saved directly in JSON — no CMS needed.",
+    layout: "grid",
+    columns: "3",
+    backgroundColor: {
+      $res: true,
+      xl: {
+        tokenId: "grey_01",
+        value: "#f9f8f3",
+        widgetId: "@easyblocks/color",
+      },
+    },
+    padding: {
+      $res: true,
+      xl: { tokenId: "48", value: "48px", widgetId: "@easyblocks/space" },
+    },
+    items: [
+      {
+        title: "Zero External CMS",
+        description:
+          "Structured items live directly inside your page's No-Code Entry JSON.",
+        badge: "Inline",
+        metric: 100,
+        category: "Feature",
+        highlighted: false,
+        accentColor: {
+          $res: true,
+          xl: {
+            tokenId: "terracotta",
+            value: "#823735",
+            widgetId: "@easyblocks/color",
+          },
+        },
+        linkUrl: { value: "https://github.com/LOLOLabs", widgetId: "url" },
+      },
+      {
+        title: "Typed Sub-Fields",
+        description:
+          "Mix string, number, select, boolean, color tokens, custom inline widgets, external refs, and nested arrays.",
+        badge: "Typed",
+        metric: 8,
+        category: "Feature",
+        highlighted: true,
+        accentColor: {
+          $res: true,
+          xl: {
+            tokenId: "sky-blue",
+            value: "#7DABDA",
+            widgetId: "@easyblocks/color",
+          },
+        },
+        linkUrl: { value: "https://github.com/LOLOLabs", widgetId: "url" },
+      },
+      {
+        title: "Reorder & Duplicate",
+        description:
+          "Move items up/down, duplicate with one click, and undo/redo cleanly with editor history.",
+        badge: "Studio",
+        metric: 0,
+        category: "Metric",
+        highlighted: false,
+        accentColor: {
+          $res: true,
+          xl: {
+            tokenId: "emerald",
+            value: "#8BC6AD",
+            widgetId: "@easyblocks/color",
+          },
+        },
+        linkUrl: { value: "https://github.com/LOLOLabs", widgetId: "url" },
+      },
+    ],
+  };
+}
+
+function makeFeatureListStackedEntry(): NoCodeComponentEntry {
+  return {
+    _id: uniqueId(),
+    _component: "FeatureListSection",
+    heading: "Stacked List Mode (FAQ / Roadmap)",
+    subheading:
+      "Same `type: \"array\"` schema rendered as a horizontal list layout. Change Layout to 'Card Grid' or add more items in the sidebar.",
+    layout: "list",
+    columns: "2",
+    backgroundColor: {
+      $res: true,
+      xl: {
+        tokenId: "beige_01",
+        value: "#f1f0ea",
+        widgetId: "@easyblocks/color",
+      },
+    },
+    padding: {
+      $res: true,
+      xl: { tokenId: "48", value: "48px", widgetId: "@easyblocks/space" },
+    },
+    items: [
+      {
+        title: "How is this data saved?",
+        description:
+          "Open Preview → Inspect Output to see the plain `items` array stored directly in the document JSON.",
+        badge: "JSON",
+        metric: 1,
+        category: "FAQ",
+        highlighted: false,
+        accentColor: {
+          $res: true,
+          xl: {
+            tokenId: "dark-blue",
+            value: "#31426A",
+            widgetId: "@easyblocks/color",
+          },
+        },
+        linkUrl: { value: "https://github.com/LOLOLabs", widgetId: "url" },
+      },
+      {
+        title: "Can items link to external records too?",
+        description:
+          "Yes! Switch to the 'External' tab in the Studio top bar to see an array of live product references.",
+        badge: "Hybrid",
+        metric: 2,
+        category: "FAQ",
+        highlighted: false,
+        accentColor: {
+          $res: true,
+          xl: {
+            tokenId: "olive",
+            value: "#A9A886",
+            widgetId: "@easyblocks/color",
+          },
+        },
+        linkUrl: { value: "https://github.com/LOLOLabs", widgetId: "url" },
+      },
+    ],
+  };
+}
+
+function makeExternalDataTableEntry(): NoCodeComponentEntry {
+  return {
+    _id: uniqueId(),
+    _component: "ExternalDataSection",
+    heading: "Puck-Style Table Picker (ExternalDataPicker)",
+    subheading:
+      "Open Featured Product or any item under Curated Products in the right sidebar to browse a searchable, filterable multi-column table modal. Only { id, widgetId } refs are saved in JSON.",
+    pickerNote: "ExternalDataPicker · Search + Filters + Columns",
+    backgroundColor: {
+      $res: true,
+      xl: {
+        tokenId: "grey_01",
+        value: "#f9f8f3",
+        widgetId: "@easyblocks/color",
+      },
+    },
+    featuredProduct: {
+      id: "gid://shopify/Product/7560669528276",
+      widgetId: "product-table",
+      key: "self",
+    },
+    curatedItems: [
+      {
+        product: {
+          id: "gid://shopify/Product/7620417159380",
+          widgetId: "product-table",
+          key: "self",
+        },
+        customBadge: "Table Pick",
+        showPrice: true,
+      },
+      {
+        product: {
+          id: "gid://shopify/Product/7620431478996",
+          widgetId: "product-table",
+          key: "self",
+        },
+        customBadge: "Staff Favorite",
+        showPrice: true,
+      },
+      {
+        product: {
+          id: "gid://shopify/Product/7621183865044",
+          widgetId: "product-table",
+          key: "self",
+        },
+        customBadge: "Best Seller",
+        showPrice: true,
+      },
+    ],
+  };
+}
+
+function makeExternalDataSimpleEntry(): NoCodeComponentEntry {
+  return {
+    _id: uniqueId(),
+    _component: "ExternalDataSection",
+    heading: "Compact List Picker (SimplePicker)",
+    subheading:
+      "Same component wired to the original SimplePicker widget so you can compare the compact 320px list against the multi-column ExternalDataPicker above — or toggle between them in the sidebar dropdown.",
+    pickerNote: "SimplePicker · Compact Search List",
+    backgroundColor: {
+      $res: true,
+      xl: {
+        tokenId: "beige_01",
+        value: "#f1f0ea",
+        widgetId: "@easyblocks/color",
+      },
+    },
+    featuredProduct: {
+      id: "gid://shopify/Product/7568753819860",
+      widgetId: "product",
+      key: "self",
+    },
+    curatedItems: [
+      {
+        product: {
+          id: "gid://shopify/Product/7620416504020",
+          widgetId: "product",
+          key: "self",
+        },
+        customBadge: "Simple Pick",
+        showPrice: true,
+      },
+      {
+        product: {
+          id: "gid://shopify/Product/7620416471252",
+          widgetId: "product",
+          key: "self",
+        },
+        customBadge: "Classic",
+        showPrice: false,
+      },
+    ],
+  };
+}
+
 function fromTemplate(
   template: Template,
   label: string,
@@ -334,6 +573,26 @@ export const PALETTE_CATALOG: PaletteCatalogItem[] = [
 
   // Basic & Custom
   {
+    id: "FeatureListSection_default",
+    label: "Feature List (Array)",
+    category: "Basic & Custom",
+    description:
+      'Inline `type: "array"` items saved directly in JSON (no CMS needed).',
+    badge: "Array",
+    thumbnail: makeFallbackThumb("Inline Array", "#e04826", "#fdf2ef"),
+    entry: makeFeatureListGridEntry(),
+  },
+  {
+    id: "ExternalDataSection_default",
+    label: "External Data Showcase",
+    category: "Basic & Custom",
+    description:
+      "Puck-style table picker + array of live external product references.",
+    badge: "External",
+    thumbnail: makeFallbackThumb("External Data", "#0574e4", "#eff6ff"),
+    entry: makeExternalDataTableEntry(),
+  },
+  {
     id: "BannerSection_CodeNote",
     label: "Banner + Media",
     category: "Basic & Custom",
@@ -421,6 +680,36 @@ export const SHOWCASE_PAGES: ShowcasePageSpec[] = [
           ),
           clonePaletteEntryFresh(NoomaGrid1.entry as NoCodeComponentEntry),
         ],
+      },
+    }),
+  },
+  {
+    id: "arrays",
+    title: "Inline Arrays",
+    description:
+      'Dedicated workspace demonstrating built-in `type: "array"` items stored directly in document JSON.',
+    createDocument: (version = 1) => ({
+      id: "arrays",
+      version,
+      entry: {
+        _id: "page_arrays_root",
+        _component: "StandardPage",
+        data: [makeFeatureListGridEntry(), makeFeatureListStackedEntry()],
+      },
+    }),
+  },
+  {
+    id: "external-data",
+    title: "External Data",
+    description:
+      "Side-by-side workspace comparing Puck-style ExternalDataPicker (table + search + filters) vs SimplePicker + arrays of external refs.",
+    createDocument: (version = 1) => ({
+      id: "external-data",
+      version,
+      entry: {
+        _id: "page_external_data_root",
+        _component: "StandardPage",
+        data: [makeExternalDataTableEntry(), makeExternalDataSimpleEntry()],
       },
     }),
   },

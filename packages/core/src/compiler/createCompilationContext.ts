@@ -21,6 +21,7 @@ import { richTextPartEditableComponent } from "./builtins/$richText/$richTextPar
 import { textEditableComponent } from "./builtins/$text/$text";
 import { DEFAULT_DEVICES } from "./devices";
 import { themeScalarValueToResponsiveValue } from "./themeValueToResponsiveValue";
+import { isSchemaPropArray } from "./schema";
 import {
   CompilationContextCustomTypeDefinition,
   CompilationContextType,
@@ -194,6 +195,7 @@ export function createCompilationContext(
     "component-collection",
     "component-collection-localised",
     "position",
+    "array",
   ];
 
   // Validate if components have correct types
@@ -201,15 +203,13 @@ export function createCompilationContext(
     config.components.forEach((component) => {
       if (component.schema) {
         component.schema.forEach((prop) => {
-          if (builtinTypes.includes(prop.type)) {
-            return;
-          }
-
-          if (!allTypeIds.includes(prop.type)) {
-            throw new Error(
-              `The field "${component.id}.${prop.prop}" has an unrecognized type: "${prop.type}". Custom types can be added in Config.types object`
-            );
-          }
+          validateSchemaProp(
+            component.id,
+            prop,
+            builtinTypes,
+            allTypeIds,
+            prop.prop
+          );
         });
       }
     });
@@ -278,6 +278,53 @@ export function createCompilationContext(
   };
 
   return compilationContext;
+}
+
+function validateSchemaProp(
+  componentId: string,
+  prop: SchemaProp,
+  builtinTypes: string[],
+  allTypeIds: string[],
+  propPath: string
+) {
+  if (isSchemaPropArray(prop)) {
+    if (!Array.isArray(prop.arrayFields)) {
+      throw new Error(
+        `The array field "${componentId}.${propPath}" must define an "arrayFields" array.`
+      );
+    }
+
+    prop.arrayFields.forEach((subProp) => {
+      if (
+        subProp.type === "component" ||
+        subProp.type === "component-collection" ||
+        subProp.type === "component-collection-localised"
+      ) {
+        throw new Error(
+          `The array field "${componentId}.${propPath}" cannot contain component sub-field "${subProp.prop}" of type "${subProp.type}".`
+        );
+      }
+
+      validateSchemaProp(
+        componentId,
+        subProp,
+        builtinTypes,
+        allTypeIds,
+        `${propPath}.${subProp.prop}`
+      );
+    });
+    return;
+  }
+
+  if (builtinTypes.includes(prop.type)) {
+    return;
+  }
+
+  if (!allTypeIds.includes(prop.type)) {
+    throw new Error(
+      `The field "${componentId}.${propPath}" has an unrecognized type: "${prop.type}". Custom types can be added in Config.types object`
+    );
+  }
 }
 
 function createCustomTypes(

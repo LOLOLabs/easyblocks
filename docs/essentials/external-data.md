@@ -383,6 +383,43 @@ To use `SimplePicker` we need to do the following things:
 
 <figure><img src="../.gitbook/assets/product_picker_demo_1.gif" alt=""><figcaption></figcaption></figure>
 
+### Table picker (`ExternalDataPicker`)
+
+For catalogs or APIs where editors need to compare multiple columns and filter results (similar to Puck Editor's `external` table modal), `@lololabs/easyblocks-design-system` also exports `ExternalDataPicker`.
+
+```tsx
+import { WidgetComponentProps } from "@lololabs/easyblocks-core";
+import { ExternalDataPicker } from "@lololabs/easyblocks-design-system";
+
+function ProductTableWidget(props: WidgetComponentProps<string>) {
+  return (
+    <ExternalDataPicker
+      value={props.id}
+      onChange={props.onChange}
+      modalTitle="Product Catalog"
+      placeholder="Pick from catalog table..."
+      filterFields={{
+        category: {
+          label: "Category",
+          options: ["sofa", "table", "lighting"],
+        },
+      }}
+      columns={[
+        { key: "title", label: "Product" },
+        { key: "priceLabel", label: "Price" },
+      ]}
+      fetchList={async ({ query, filters }) => {
+        return fetchCatalog({ query, category: filters.category });
+      }}
+      getItemById={async (id) => fetchCatalogItem(id)}
+      getItemThumbnail={(item) => item.thumbnail}
+    />
+  );
+}
+```
+
+You can register both `SimplePicker` and `ExternalDataPicker` widgets on the same external type and let editors switch between them from the sidebar widget selector.
+
 ### Compound types
 
 Easyblocks allows you to return compound data, which is basically a data that consists of multiple "basic" data types. It means that instead of returning:

@@ -51,15 +51,14 @@ function createFieldController({
        * 2. multiple param mode is when onChange is given more than one value. It means: "apply each value for respective selected field".
        */
 
-      const newValue: FieldValue | FieldValue[] =
-        extraNewValues.length === 0
-          ? mainNewValue
-          : [mainNewValue, ...extraNewValues];
+      const isMultipleParamMode = extraNewValues.length > 0;
+      const newValue: FieldValue | FieldValue[] = isMultipleParamMode
+        ? [mainNewValue, ...extraNewValues]
+        : mainNewValue;
 
       if (
-        !Array.isArray(mainNewValue) &&
-        Array.isArray(newValue) &&
-        newValue.length !== normalizedFieldName.length
+        isMultipleParamMode &&
+        (newValue as FieldValue[]).length !== normalizedFieldName.length
       ) {
         throw new Error(
           "onChange in multiple param mode was given wrong number of values"
@@ -123,8 +122,8 @@ function createFieldController({
 
       actions.runChange(() => {
         normalizedFieldName.forEach((path, fieldIndex) => {
-          const inputValue = Array.isArray(newValue)
-            ? getValue(newValue[fieldIndex])
+          const inputValue = isMultipleParamMode
+            ? getValue((newValue as FieldValue[])[fieldIndex])
             : getValue(newValue);
 
           const customTypeDefinition =
@@ -134,6 +133,8 @@ function createFieldController({
             customTypeDefinition &&
             "validate" in customTypeDefinition &&
             customTypeDefinition.validate &&
+            inputValue !== null &&
+            typeof inputValue === "object" &&
             "value" in inputValue &&
             (customTypeDefinition.type === "token"
               ? !("tokenId" in inputValue)
@@ -226,7 +227,11 @@ function createFieldController({
             componentPath
           );
 
-          if (parentDefinition?.change) {
+          const isDirectComponentConfig = Boolean(
+            config && typeof config === "object" && "_component" in config
+          );
+
+          if (isDirectComponentConfig && parentDefinition?.change) {
             const values: Record<string, any> = {};
             const closestDefinedValues: Record<string, any> = {};
 

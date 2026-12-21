@@ -17,6 +17,7 @@ import {
   compileInternal,
   createCompilationContext,
   getDefaultLocale,
+  isTrulyResponsiveValue,
   mergeCompilationMeta,
   normalize,
   normalizeInput,
@@ -382,15 +383,19 @@ interface EditorContentProps extends EditorProps {
 
 function parseExternalDataId(externalDataId: string): {
   configId: string;
-  fieldName: string;
-  breakpointIndex: string | undefined;
+  fieldPath: string;
 } {
-  const [configId, fieldName, breakpointIndex] = externalDataId.split(".");
+  const firstDotIndex = externalDataId.indexOf(".");
+  if (firstDotIndex === -1) {
+    return {
+      configId: externalDataId,
+      fieldPath: "",
+    };
+  }
 
   return {
-    configId,
-    fieldName,
-    breakpointIndex,
+    configId: externalDataId.slice(0, firstDotIndex),
+    fieldPath: externalDataId.slice(firstDotIndex + 1),
   };
 }
 
@@ -407,6 +412,10 @@ function useBuiltContent(
 ): NonEmptyRenderableContent & {
   meta: CompilationMetadata;
 } {
+  const lastRequestedExternalIdsRef = useRef<
+    Map<string, string | number | null | object>
+  >(new Map());
+
   const buildEntryResult = useMemo<ReturnType<typeof buildEntry>>(() => {
     const editorContext = editorContextRef.current;
     let configById: Map<string, NoCodeComponentEntry> | null = null;
@@ -509,10 +518,17 @@ function useBuiltContent(
           return true;
         }
 
-        // If external data for given is is already stored, but now the external id is different it means that the user
-        // has changed the selected external value and thus the user of editor has to update it in its external data.
+        // If external data for given id is already stored, but the requested external id changed
+        // (e.g. user picked a different product or reordered/deleted an array item), re-fetch it.
         if (storedExternalData && externalDataValue.externalId && rawContent) {
-          const { breakpointIndex, configId, fieldName } = parseExternalDataId(
+          const prevRequestedId = lastRequestedExternalIdsRef.current.get(
+            externalDataValue.id
+          );
+          if (prevRequestedId !== undefined) {
+            return prevRequestedId !== externalDataValue.externalId;
+          }
+
+          const { configId, fieldPath } = parseExternalDataId(
             externalDataValue.id
           );
 
@@ -524,9 +540,19 @@ function useBuiltContent(
             return false;
           }
 
-          const value = breakpointIndex
-            ? responsiveValueGet(config[fieldName], breakpointIndex)
-            : config[fieldName];
+          let value = dotNotationGet(config, fieldPath);
+          if (
+            !(value && typeof value === "object" && "id" in value) &&
+            fieldPath.includes(".")
+          ) {
+            const lastDotIndex = fieldPath.lastIndexOf(".");
+            const parentPath = fieldPath.slice(0, lastDotIndex);
+            const breakpointIndex = fieldPath.slice(lastDotIndex + 1);
+            const parentVal = dotNotationGet(config, parentPath);
+            if (isTrulyResponsiveValue(parentVal)) {
+              value = responsiveValueGet(parentVal, breakpointIndex);
+            }
+          }
 
           const hasExternalIdChanged =
             value === undefined || value.id !== externalDataValue.externalId;
@@ -548,7 +574,15 @@ function useBuiltContent(
   ]);
 
   useEffect(() => {
-    if (Object.keys(buildEntryResult.externalData).length > 0) {
+    const entries = Object.entries(buildEntryResult.externalData);
+    if (entries.length > 0) {
+      entries.forEach(([id, req]) => {
+        if (req.id === null) {
+          lastRequestedExternalIdsRef.current.delete(id);
+        } else {
+          lastRequestedExternalIdsRef.current.set(id, req.id);
+        }
+      });
       onExternalDataChange(
         buildEntryResult.externalData,
         compilationContext.contextParams
