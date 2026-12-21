@@ -124,7 +124,7 @@ const SidebarAndContentContainer = styled.div<{ height: "100vh" | "100%" }>`
 `;
 
 const SidebarContainer = styled.div`
-  flex: 0 0 240px;
+  flex: 0 0 260px;
   background: ${Colors.white};
   border-left: 1px solid ${Colors.black100};
   box-sizing: border-box;

@@ -339,14 +339,7 @@ function ArrayField(props: ArrayFieldProps) {
                               {
                                 ...subProp,
                                 group: undefined,
-                                layout:
-                                  subProp.layout ??
-                                  (subProp.type === "text" ||
-                                  subProp.type === "array" ||
-                                  editorContext.types[subProp.type]?.type ===
-                                    "external"
-                                    ? "column"
-                                    : "row"),
+                                layout: subProp.layout ?? "column",
                               },
                               editorContext,
                               subValue

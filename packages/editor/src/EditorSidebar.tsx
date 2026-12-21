@@ -74,10 +74,21 @@ export const EditorSidebar = memo((props: EditorSidebarProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedCompiledFields, focussedField, editorContext]);
 
+  const componentPath =
+    focussedField.length === 0
+      ? ""
+      : focussedField.length === 1
+      ? focussedField[0]
+      : undefined;
+
   return (
     <>
       {error && <Error>{error}</Error>}
-      <InlineSettings fields={mergedFields} />
+      <InlineSettings
+        fields={mergedFields}
+        componentPath={componentPath}
+        formValues={effectiveValues}
+      />
     </>
   );
 });

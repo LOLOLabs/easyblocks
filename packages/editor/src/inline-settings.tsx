@@ -11,35 +11,54 @@ const resetStyle = { height: "100%" };
 
 interface InlineSettingsProps {
   fields: InternalField[];
+  componentPath?: string;
+  formValues?: any;
 }
 
-export const InlineSettings = memo(({ fields }: InlineSettingsProps) => {
-  const hasNoExtraFields = !(fields && fields.length);
+export const InlineSettings = memo(
+  ({ fields, componentPath, formValues }: InlineSettingsProps) => {
+    const hasNoExtraFields = !(fields && fields.length);
 
-  if (hasNoExtraFields) {
-    return null;
+    if (hasNoExtraFields) {
+      return null;
+    }
+
+    return (
+      <StyleReset style={resetStyle}>
+        {/* IMPORTANT: This stop propagation fixes issues with toggle unclicking */}
+        <SettingsContent
+          fields={fields}
+          componentPath={componentPath}
+          formValues={formValues}
+        />
+      </StyleReset>
+    );
   }
-
-  return (
-    <StyleReset style={resetStyle}>
-      {/* IMPORTANT: This stop propagation fixes issues with toggle unclicking */}
-      <SettingsContent fields={fields} />
-    </StyleReset>
-  );
-});
+);
 
 interface SettingsContentProps {
   title?: string;
   fields: InternalField[];
+  componentPath?: string;
+  formValues?: any;
 }
 
-function SettingsContent({ fields }: SettingsContentProps) {
+function SettingsContent({
+  fields,
+  componentPath,
+  formValues,
+}: SettingsContentProps) {
   const { form, focussedField } = useEditorContext();
 
   return (
     <FormBody id="sidebar-panels-root">
       <Wrapper>
-        <FieldsBuilder form={form} fields={fields} />
+        <FieldsBuilder
+          form={form}
+          fields={fields}
+          componentPath={componentPath}
+          formValues={formValues}
+        />
         <SidebarFooter paths={focussedField} />
       </Wrapper>
     </FormBody>

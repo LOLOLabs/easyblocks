@@ -24,7 +24,7 @@ function UrlWidget(props: InlineTypeWidgetComponentProps<string>) {
         setActive(false);
         props.onChange(value);
       }}
-      align={"right"}
+      align="left"
     />
   );
 }

@@ -584,6 +584,8 @@ export interface Config {
   };
 }
 
+export type FieldTab = "content" | "design";
+
 export interface SchemaPropShared<Type extends string> {
   type: Type;
   prop: string;
@@ -600,6 +602,7 @@ export interface SchemaPropShared<Type extends string> {
   description?: string;
   group?: string;
   layout?: "row" | "column";
+  tab?: FieldTab;
 }
 
 type ValueSchemaProp<
@@ -741,6 +744,7 @@ export interface Field<
   schemaProp: SchemaPropValue;
   hidden?: boolean;
   layout?: "row" | "column";
+  tab?: FieldTab;
 }
 
 export type FieldPortal =

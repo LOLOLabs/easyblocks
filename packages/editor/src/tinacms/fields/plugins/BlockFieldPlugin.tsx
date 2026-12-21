@@ -362,7 +362,12 @@ function Panel({ onCollapse, isExpanded, paths }: PanelProps) {
         <PanelBody>
           {isExpanded ? (
             <div>
-              <FieldsBuilder form={editorContext.form} fields={fields} />
+              <FieldsBuilder
+                form={editorContext.form}
+                fields={fields}
+                componentPath={paths.length === 1 ? paths[0] : undefined}
+                formValues={editorContext.form.values}
+              />
               <SidebarFooter paths={paths} />
             </div>
           ) : null}

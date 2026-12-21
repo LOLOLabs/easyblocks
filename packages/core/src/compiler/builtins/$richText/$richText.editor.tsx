@@ -289,7 +289,7 @@ function RichTextEditorInner(
    * - changes from outside of editable content shouldn't trigger writing to editor's history within change callback ("external")
    */
   const lastChangeReason = useRef<"external" | "text-input" | "paste">(
-    "text-input"
+    "external"
   );
 
   /**

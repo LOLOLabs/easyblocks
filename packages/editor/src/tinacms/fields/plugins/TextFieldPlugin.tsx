@@ -38,14 +38,14 @@ function TextField({ input, field, noWrap }: TextFieldProps) {
     <FieldMetaWrapper
       input={input}
       field={field}
-      layout={isTextSchemaProp ? "column" : "row"}
+      layout="column"
       noWrap={noWrap}
     >
       <Input
         {...restInputProperties}
         {...inputProps}
         controlSize="full-width"
-        align={!isTextSchemaProp ? "right" : "left"}
+        align="left"
         withBorder={isTextSchemaProp}
       />
     </FieldMetaWrapper>
