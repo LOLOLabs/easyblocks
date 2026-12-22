@@ -73,7 +73,7 @@ export function FieldMetaWrapper<
   field,
   input,
   noWrap,
-  layout = "row",
+  layout = "column",
   renderLabel,
   isLabelHidden,
 }: InputFieldType<ExtraFieldProps, InputProps>) {
@@ -87,7 +87,6 @@ export function FieldMetaWrapper<
   const {
     actions: { runChange },
     form,
-    focussedField,
   } = editorContext;
 
   const isMixedValueSupported = isMixedValueSupportedByComponent(
@@ -139,8 +138,12 @@ export function FieldMetaWrapper<
   const label = field.label || input.name;
   const { schemaProp } = field;
   const isExternalField =
-    isExternalSchemaProp(schemaProp, editorContext.types) ||
-    (schemaProp.type === "text" && !input.value?.id?.startsWith?.("local."));
+    schemaProp.type === "text"
+      ? typeof input.value === "object" &&
+        input.value !== null &&
+        typeof input.value.id === "string" &&
+        !input.value.id.startsWith("local.")
+      : isExternalSchemaProp(schemaProp, editorContext.types);
   const fieldValues = fieldNames.map((f) => dotNotationGet(configAfterAuto, f));
   const externalValues = isExternalField
     ? fieldNames.map((f) => {
@@ -148,10 +151,7 @@ export function FieldMetaWrapper<
           configAfterAuto,
           f
         );
-        const ownerConfigId =
-          focussedField.length === 0 && ownerPath === ""
-            ? "$"
-            : ownerComponent?._id;
+        const ownerConfigId = ownerPath === "" ? "$" : ownerComponent?._id;
         if (!ownerConfigId) {
           return undefined;
         }
@@ -204,9 +204,7 @@ export function FieldMetaWrapper<
             >
               <span
                 css={`
-                  line-height: 100%;
-                  overflow: hidden;
-                  text-overflow: ellipsis;
+                  line-height: 1.3;
                 `}
               >
                 {label}
@@ -404,9 +402,11 @@ interface FieldWrapperProps {
 const FieldWrapper = styled.div<FieldWrapperProps>`
   display: flex;
   flex-direction: ${({ layout }) => layout};
-  gap: ${({ layout }) => (layout === "row" ? "10px" : "4px")};
+  gap: ${({ layout }) => (layout === "row" ? "10px" : "2px")};
   justify-content: space-between;
   align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
   ${({ layout }) =>
     layout === "column" &&
     css`
@@ -422,9 +422,11 @@ const FieldLabelWrapper = styled.div<{ isFullWidth: boolean }>`
   display: flex;
   flex-direction: row;
   align-items: center;
+  gap: 6px;
   ${({ isFullWidth }) => isFullWidth && { width: "100%" }}
-  min-height: 28px;
-  overflow: hidden;
+  min-height: 20px;
+  box-sizing: border-box;
+  overflow: visible;
 `;
 
 type FieldLabelProps = {
@@ -434,9 +436,9 @@ type FieldLabelProps = {
 const FieldLabel = styled.label<FieldLabelProps>`
   all: unset;
   ${Fonts.body};
+  white-space: normal;
+  word-break: break-word;
   color: ${({ isError }) => (isError ? "red" : "#000")};
-  text-overflow: ellipsis;
-  overflow: hidden;
   cursor: default;
 `;
 
@@ -468,7 +470,8 @@ interface FieldInputWrapper {
 
 const FieldInputWrapper = styled.div<FieldInputWrapper>`
   display: flex;
-  justify-content: flex-end;
+  justify-content: ${({ layout }) =>
+    layout === "column" ? "flex-start" : "flex-end"};
   align-items: center;
 
   ${({ layout }) =>

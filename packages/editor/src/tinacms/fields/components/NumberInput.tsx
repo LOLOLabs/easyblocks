@@ -25,5 +25,7 @@ export const NumberInput: React.FC<NumberProps> = ({
     onChange={onChange}
     min={min}
     max={max}
+    controlSize="full-width"
+    align="left"
   />
 );

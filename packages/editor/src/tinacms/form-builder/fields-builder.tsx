@@ -6,7 +6,7 @@ import {
   Typography,
 } from "@lololabs/easyblocks-design-system";
 import { toArray } from "@lololabs/easyblocks-utils";
-import React, { useContext, useMemo, memo } from "react";
+import React, { useContext, useMemo, useState, memo } from "react";
 import styled, { css } from "styled-components";
 import { useEditorContext } from "../../EditorContext";
 import { Form } from "../../form";
@@ -29,9 +29,12 @@ import {
 import { PanelContext } from "../fields/plugins/BlockFieldPlugin";
 import { LocalFieldPlugin } from "../fields/plugins/LocalFIeld";
 import { PositionFieldPlugin } from "../fields/plugins/PositionFieldPlugin";
+import { RichTextContentField } from "./components/RichTextContentField";
 import { FieldPlugin } from "./field-plugin";
+import { classifyFieldTab } from "./utils/classifyFieldTab";
+import { collectNestedContent } from "./utils/collectNestedContent";
 import { createFieldController } from "./utils/createFieldController";
-import { GroupDefinition } from "@lololabs/easyblocks-core";
+import { FieldTab, GroupDefinition } from "@lololabs/easyblocks-core";
 
 export interface FieldBuilderProps {
   form: Form;
@@ -155,137 +158,292 @@ export function FieldBuilder({
 export interface FieldsBuilderProps {
   form: Form;
   fields: InternalField[];
+  componentPath?: string;
+  formValues?: any;
 }
 
-export const FieldsBuilder = memo(({ form, fields }: FieldsBuilderProps) => {
-  const editorContext = useEditorContext();
-  const panelContext = useContext(PanelContext);
+export const FieldsBuilder = memo(
+  ({ form, fields, componentPath, formValues }: FieldsBuilderProps) => {
+    const editorContext = useEditorContext();
+    const panelContext = useContext(PanelContext);
+    const [activeTab, setActiveTab] = useState<FieldTab>("content");
+    const effectiveFormValues = formValues ?? form.values;
 
-  const { grouped, ungrouped, groupsDefinitions } = useMemo(() => {
-    const grouped = new Map<string, InternalField[]>();
-    const ungrouped: InternalField[] = [];
-    const groupsDefinitions = new Map<string, GroupDefinition>();
+    const { contentFields, designFields, identityField } = useMemo(() => {
+      const contentFields: InternalField[] = [];
+      const designFields: InternalField[] = [];
+      let identityField: InternalField | undefined;
 
-    fields.forEach((field) => {
-      if (!shouldFieldBeDisplayed(field)) {
-        return;
-      }
-
-      if (field.group) {
-        let list = grouped.get(field.group);
-
-        if (list === undefined) {
-          list = [];
-          grouped.set(field.group, list);
-        }
-
-        list.push(field);
-
-        const groupDefinition = (
-          field.schemaProp as any
-        ).definition.groups?.find((group: any) => group.key === field.group);
-
-        if (groupDefinition && !groupsDefinitions.has(field.group)) {
-          groupsDefinitions.set(field.group, groupDefinition);
-        }
-      } else {
-        if (field.component === "identity") {
+      fields.forEach((field) => {
+        if (!shouldFieldBeDisplayed(field)) {
           return;
         }
 
-        ungrouped.push(field);
-      }
-    });
+        if (field.component === "identity") {
+          identityField = field;
+          return;
+        }
 
-    return { grouped, ungrouped, groupsDefinitions };
-  }, [fields]);
+        if (classifyFieldTab(field, editorContext.types) === "design") {
+          designFields.push(field);
+        } else {
+          contentFields.push(field);
+        }
+      });
 
-  const horizontalLine = (
-    <div
-      css={css`
-        height: 1px;
-        margin-top: -1px;
-        background-color: ${Colors.black10};
-      `}
-    />
-  );
+      return { contentFields, designFields, identityField };
+    }, [fields, editorContext.types]);
 
-  const identityField = fields.find((field) => field.component === "identity");
+    const { directRichTextPath, nestedSections } = useMemo(
+      () =>
+        collectNestedContent(componentPath, effectiveFormValues, editorContext),
+      [componentPath, effectiveFormValues, editorContext]
+    );
 
-  // If nested panel is opened within the sidebar, we need to force rerender fields, but keep the panel open for better UX
-  // to do that we also add breakpointIndex to the key of the each nested field
-  const breakpointIndex = panelContext
-    ? editorContext.breakpointIndex
-    : undefined;
+    const hasContent =
+      contentFields.length > 0 ||
+      directRichTextPath !== null ||
+      nestedSections.length > 0;
+    const hasDesign = designFields.length > 0;
 
-  return (
-    <FieldsGroup>
-      {identityField !== undefined && (
-        <React.Fragment>
-          <FieldBuilder field={identityField} form={form} />
+    const effectiveTab: FieldTab =
+      activeTab === "content" && !hasContent && hasDesign
+        ? "design"
+        : activeTab === "design" && !hasDesign && hasContent
+        ? "content"
+        : activeTab;
 
-          {horizontalLine}
-        </React.Fragment>
-      )}
+    const activeFields =
+      effectiveTab === "design" ? designFields : contentFields;
 
-      {Array.from(grouped.entries()).map(([groupName, groupFields]) => {
-        const groupProps = groupsDefinitions.get(groupName);
-        const DetailTag = groupProps?.collapsable ? "details" : "div";
+    const { grouped, ungrouped, groupsDefinitions } = useMemo(() => {
+      const grouped = new Map<string, InternalField[]>();
+      const ungrouped: InternalField[] = [];
+      const groupsDefinitions = new Map<string, GroupDefinition>();
 
-        return (
-          <div key={groupName}>
-            <DetailTag open={!groupProps?.collapsed}>
-              <summary>
-                <FieldsGroupLabel>
-                  {groupProps?.label || groupName}
+      activeFields.forEach((field) => {
+        if (field.group) {
+          let list = grouped.get(field.group);
 
-                  {groupProps?.collapsable && <Icons.ChevronDown size={16} />}
-                </FieldsGroupLabel>
-              </summary>
+          if (list === undefined) {
+            list = [];
+            grouped.set(field.group, list);
+          }
 
-              {groupFields.map((field, index, fields) => (
-                <div
-                  key={generateFieldKey(
-                    field,
-                    breakpointIndex ?? String(index)
-                  )}
-                  css={css`
-                    margin-bottom: ${index === fields.length - 1 ? "8px" : 0};
-                  `}
-                >
-                  <FieldBuilder
-                    field={field}
-                    form={form}
-                    isLabelHidden={field.schemaProp.isLabelHidden}
-                  />
-                </div>
-              ))}
-            </DetailTag>
+          list.push(field);
+
+          const groupDefinition = (
+            field.schemaProp as any
+          ).definition?.groups?.find((group: any) => group.key === field.group);
+
+          if (groupDefinition && !groupsDefinitions.has(field.group)) {
+            groupsDefinitions.set(field.group, groupDefinition);
+          }
+        } else {
+          ungrouped.push(field);
+        }
+      });
+
+      return { grouped, ungrouped, groupsDefinitions };
+    }, [activeFields]);
+
+    const horizontalLine = (
+      <div
+        css={css`
+          height: 1px;
+          margin-top: -1px;
+          background-color: ${Colors.black10};
+        `}
+      />
+    );
+
+    // If nested panel is opened within the sidebar, we need to force rerender fields, but keep the panel open for better UX
+    // to do that we also add breakpointIndex to the key of the each nested field
+    const breakpointIndex = panelContext
+      ? editorContext.breakpointIndex
+      : undefined;
+
+    const showTabs = hasContent || hasDesign;
+
+    return (
+      <FieldsGroup>
+        {identityField !== undefined && (
+          <React.Fragment>
+            <FieldBuilder field={identityField} form={form} />
 
             {horizontalLine}
+          </React.Fragment>
+        )}
+
+        {showTabs && (
+          <SidebarTabBar role="tablist" aria-label="Properties sections">
+            <SidebarTabButton
+              type="button"
+              role="tab"
+              aria-selected={effectiveTab === "content"}
+              $active={effectiveTab === "content"}
+              disabled={!hasContent}
+              onClick={() => setActiveTab("content")}
+            >
+              Content
+            </SidebarTabButton>
+            <SidebarTabButton
+              type="button"
+              role="tab"
+              aria-selected={effectiveTab === "design"}
+              $active={effectiveTab === "design"}
+              disabled={!hasDesign}
+              onClick={() => setActiveTab("design")}
+            >
+              Design
+            </SidebarTabButton>
+          </SidebarTabBar>
+        )}
+
+        {effectiveTab === "content" && directRichTextPath && (
+          <React.Fragment>
+            <div
+              css={css`
+                padding-top: 8px;
+              `}
+            >
+              <RichTextContentField
+                richTextPath={directRichTextPath}
+                label="Text"
+              />
+            </div>
+            {horizontalLine}
+          </React.Fragment>
+        )}
+
+        {Array.from(grouped.entries()).map(([groupName, groupFields]) => {
+          const groupProps = groupsDefinitions.get(groupName);
+          const DetailTag = groupProps?.collapsable ? "details" : "div";
+
+          return (
+            <div key={`${effectiveTab}_${groupName}`}>
+              <DetailTag open={!groupProps?.collapsed}>
+                <summary>
+                  <FieldsGroupLabel>
+                    {groupProps?.label || groupName}
+
+                    {groupProps?.collapsable && <Icons.ChevronDown size={16} />}
+                  </FieldsGroupLabel>
+                </summary>
+
+                {groupFields.map((field, index, groupList) => (
+                  <div
+                    key={generateFieldKey(
+                      field,
+                      breakpointIndex ?? String(index)
+                    )}
+                    css={css`
+                      margin-bottom: ${index === groupList.length - 1
+                        ? "8px"
+                        : 0};
+                    `}
+                  >
+                    <FieldBuilder
+                      field={field}
+                      form={form}
+                      isLabelHidden={field.schemaProp.isLabelHidden}
+                    />
+                  </div>
+                ))}
+              </DetailTag>
+
+              {horizontalLine}
+            </div>
+          );
+        })}
+
+        {ungrouped.map((field, index, list) => (
+          <div
+            key={generateFieldKey(field, breakpointIndex)}
+            css={css`
+              margin-bottom: ${index === list.length - 1 ? "8px" : 0};
+            `}
+          >
+            <FieldBuilder
+              field={field}
+              form={form}
+              isLabelHidden={field.schemaProp.isLabelHidden}
+            />
           </div>
-        );
-      })}
+        ))}
 
-      {ungrouped.map((field, index, fields) => (
-        <div
-          key={generateFieldKey(field, breakpointIndex)}
-          css={css`
-            margin-bottom: ${index === fields.length - 1 ? "8px" : 0};
-          `}
-        >
-          <FieldBuilder
-            field={field}
-            form={form}
-            isLabelHidden={field.schemaProp.isLabelHidden}
-          />
-        </div>
-      ))}
+        {ungrouped.length > 0 && horizontalLine}
 
-      {horizontalLine}
-    </FieldsGroup>
-  );
-});
+        {effectiveTab === "content" &&
+          nestedSections.map((section) => {
+            if (section.kind === "rich-text") {
+              return (
+                <div key={section.key}>
+                  <div
+                    css={css`
+                      padding-top: 8px;
+                    `}
+                  >
+                    <RichTextContentField
+                      richTextPath={section.richTextPath}
+                      label={section.title}
+                      onSelectOnCanvas={
+                        section.focusPath
+                          ? () =>
+                              editorContext.setFocussedField([
+                                section.focusPath!,
+                              ])
+                          : undefined
+                      }
+                    />
+                  </div>
+                  {horizontalLine}
+                </div>
+              );
+            }
+
+            return (
+              <div key={section.key}>
+                <FieldsGroupLabel>
+                  <span>{section.title}</span>
+                  {section.focusPath && (
+                    <SelectChildButton
+                      type="button"
+                      onClick={() =>
+                        editorContext.setFocussedField([section.focusPath!])
+                      }
+                    >
+                      Select
+                    </SelectChildButton>
+                  )}
+                </FieldsGroupLabel>
+
+                {section.fields.map((field, index, list) => (
+                  <div
+                    key={generateFieldKey(
+                      field,
+                      breakpointIndex ?? String(index)
+                    )}
+                    css={css`
+                      margin-bottom: ${index === list.length - 1 ? "8px" : 0};
+                    `}
+                  >
+                    <FieldBuilder
+                      field={field}
+                      form={form}
+                      isLabelHidden={field.schemaProp.isLabelHidden}
+                    />
+                  </div>
+                ))}
+
+                {horizontalLine}
+              </div>
+            );
+          })}
+      </FieldsGroup>
+    );
+  }
+);
 
 function generateFieldKey(
   field: InternalField,
@@ -297,11 +455,61 @@ function generateFieldKey(
   return key;
 }
 
+const SidebarTabBar = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  background: #fff;
+  border-bottom: 1px solid ${Colors.black10};
+`;
+
+const SidebarTabButton = styled.button<{ $active: boolean }>`
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  ${Fonts.body};
+  font-weight: ${(p) => (p.$active ? 700 : 400)};
+  color: ${(p) => (p.$active ? "#000" : Colors.black40)};
+  background: #fff;
+  border-bottom: 2px solid ${(p) => (p.$active ? "#000" : "transparent")};
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: #000;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+`;
+
+const SelectChildButton = styled.button`
+  all: unset;
+  ${Fonts.body};
+  color: ${Colors.black40};
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    color: #000;
+    text-decoration: underline;
+  }
+`;
+
 const FieldsGroupLabel = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
+  box-sizing: border-box;
 
   padding: 20px 16px 10px 16px;
 
@@ -314,7 +522,7 @@ const FieldsGroup = styled.div`
   display: block;
   width: 100%;
   padding: 0;
-  white-space: nowrap;
+  white-space: normal;
   overflow-x: hidden;
   overflow-y: auto !important;
 

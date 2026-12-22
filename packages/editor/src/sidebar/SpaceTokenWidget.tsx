@@ -21,7 +21,7 @@ function SpaceTokenWidget(props: TokenTypeWidgetComponentProps<string>) {
 
         props.onChange(`${int}px`);
       }}
-      align={"right"}
+      align="left"
     />
   );
 }

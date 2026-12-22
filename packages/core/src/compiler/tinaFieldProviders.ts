@@ -32,6 +32,7 @@ function getCommonFieldProps(
   | "description"
   | "isLabelHidden"
   | "layout"
+  | "tab"
   | "params"
 > {
   const label = schemaProp.label || schemaProp.prop;
@@ -45,6 +46,7 @@ function getCommonFieldProps(
     description: schemaProp.description,
     isLabelHidden: schemaProp.isLabelHidden,
     layout: schemaProp.layout,
+    tab: schemaProp.tab,
     params: "params" in schemaProp ? schemaProp.params : undefined,
   };
 }

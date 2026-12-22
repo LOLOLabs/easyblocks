@@ -270,7 +270,7 @@ function TokenFieldComponent<TokenValue extends NonNullish>({
             });
           }}
           ref={customValueTextFieldRef}
-          align={"right"}
+          align="left"
         />
       )}
     </div>
@@ -278,7 +278,7 @@ function TokenFieldComponent<TokenValue extends NonNullish>({
 
   if (tokenTypeDefinition.token === "colors") {
     return (
-      <Fragment>
+      <Root>
         <Select value={selectValue} onChange={onSelectChange}>
           {isMixedFieldValue(input.value) && (
             <>
@@ -330,7 +330,7 @@ function TokenFieldComponent<TokenValue extends NonNullish>({
           }
         </Select>
         {customInputElement}
-      </Fragment>
+      </Root>
     );
   }
 
@@ -423,9 +423,10 @@ function isValidFontTokenValue(value: unknown): value is {
 }
 
 const Root = styled.div`
+  width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
 `;
 
 export const TokenFieldPlugin = {

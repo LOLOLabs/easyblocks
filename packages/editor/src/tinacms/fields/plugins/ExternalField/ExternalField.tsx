@@ -113,7 +113,8 @@ const ExternalFieldComponent = (props: ExternalFieldProps) => {
             css={`
               display: flex;
               flex-direction: column;
-              align-items: flex-start;
+              align-items: stretch;
+              width: 100%;
               gap: 8px;
             `}
           >

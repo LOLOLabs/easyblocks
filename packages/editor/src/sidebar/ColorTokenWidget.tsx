@@ -25,7 +25,7 @@ function ColorTokenWidget(props: TokenTypeWidgetComponentProps<string>) {
 
         props.onChange(props.value);
       }}
-      align={"right"}
+      align="left"
     />
   );
 }

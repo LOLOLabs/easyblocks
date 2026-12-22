@@ -78,8 +78,6 @@ const ResponsiveField = (props: ResponsivePluginProps) => {
       ? "Mixed"
       : getAutoLabelButtonLabel(value);
 
-  const isExternalField = field.subComponent === "external";
-
   const { isOpen, arrowProps, tooltipProps, triggerProps } = useTooltip({
     isDisabled: !isValueDifferentFromMainBreakpoint,
     onClick: () => {
@@ -90,7 +88,7 @@ const ResponsiveField = (props: ResponsivePluginProps) => {
   return (
     <FieldMetaWrapper
       {...props}
-      layout={isExternalField ? "column" : "row"}
+      layout="column"
       renderLabel={
         isValueDifferentFromMainBreakpoint
           ? ({ label }) => (
@@ -117,7 +115,7 @@ const ResponsiveField = (props: ResponsivePluginProps) => {
           />
         ) : (
           <AutoLabel
-            align={isExternalField ? "left" : "right"}
+            align="left"
             onClick={() => {
               controller.toggleOffAuto();
             }}
