@@ -111,6 +111,8 @@ import { TemplatePicker } from "./TemplatePicker";
 const ContentContainer = styled.div`
   position: relative;
   flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 `;
@@ -118,6 +120,8 @@ const ContentContainer = styled.div`
 const SidebarAndContentContainer = styled.div<{ height: "100vh" | "100%" }>`
   height: ${(props) => `calc(${props.height} - ${TOP_BAR_HEIGHT}px)`};
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   background: #fafafa;
   display: flex;
   flex-direction: row;

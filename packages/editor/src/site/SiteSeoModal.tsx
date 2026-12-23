@@ -143,16 +143,16 @@ const Overlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(9, 9, 11, 0.45);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
-  font-size: 13px;
-  color: #0f172a;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  font-size: 12.5px;
+  color: #18181b;
 
   *,
   *::before,
@@ -162,14 +162,14 @@ const Overlay = styled.div`
 `;
 
 const Dialog = styled.div`
-  width: min(760px, 100%);
-  max-height: min(88vh, 780px);
+  width: min(680px, 100%);
+  max-height: min(86vh, 720px);
   display: flex;
   flex-direction: column;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18);
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
   overflow: hidden;
 `;
 
@@ -178,8 +178,9 @@ const ModalHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e4e4e7;
+  flex-shrink: 0;
 `;
 
 const HeaderText = styled.div`
@@ -190,89 +191,94 @@ const HeaderText = styled.div`
 
 const ModalTitle = styled.h2`
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+  color: #18181b;
   letter-spacing: -0.01em;
 `;
 
 const ModalSubtitle = styled.p`
   margin: 0;
   font-size: 12px;
-  color: #64748b;
+  color: #71717a;
 `;
 
 const CloseButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
-  color: #64748b;
+  color: #71717a;
   cursor: pointer;
 
   &:hover {
-    background: #f1f5f9;
-    color: #0f172a;
+    background: #f4f4f5;
+    color: #18181b;
   }
 `;
 
 const TabBar = styled.div`
   display: flex;
-  gap: 6px;
-  padding: 8px 20px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  gap: 4px;
+  padding: 6px 18px;
+  background: #fafafa;
+  border-bottom: 1px solid #e4e4e7;
   overflow-x: auto;
+  flex-shrink: 0;
 `;
 
 const TabButton = styled.button<{ $active: boolean }>`
-  border: 1px solid ${({ $active }) => ($active ? "#dbeafe" : "transparent")};
-  background: ${({ $active }) => ($active ? "#eff6ff" : "transparent")};
-  padding: 7px 12px;
-  border-radius: 8px;
+  border: 1px solid ${({ $active }) => ($active ? "#e4e4e7" : "transparent")};
+  background: ${({ $active }) => ($active ? "#ffffff" : "transparent")};
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 5px;
   font-size: 12px;
-  font-weight: 600;
-  color: ${({ $active }) => ($active ? "#1d4ed8" : "#475569")};
+  font-weight: 500;
+  color: ${({ $active }) => ($active ? "#18181b" : "#71717a")};
+  box-shadow: ${({ $active }) =>
+    $active ? "0 1px 2px rgba(0, 0, 0, 0.04)" : "none"};
   cursor: pointer;
   white-space: nowrap;
-  transition: all 140ms ease;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 
   &:hover {
-    color: ${({ $active }) => ($active ? "#1d4ed8" : "#0f172a")};
-    background: ${({ $active }) => ($active ? "#eff6ff" : "#f1f5f9")};
+    color: #18181b;
+    background: ${({ $active }) => ($active ? "#ffffff" : "#f4f4f5")};
   }
 `;
 
 const ModalBody = styled.div`
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px;
+  overscroll-behavior: contain;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 `;
 
 const Section = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 15px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  background: #f8fafc;
+  padding: 14px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fafafa;
 `;
 
 const SectionTitle = styled.h3`
   margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #18181b;
 `;
 
 const TwoColGrid = styled.div`
@@ -293,72 +299,80 @@ const FieldGroup = styled.div`
 
 const FieldLabel = styled.label`
   font-size: 12px;
-  font-weight: 600;
-  color: #334155;
+  font-weight: 500;
+  color: #18181b;
 `;
 
 const TextInput = styled.input`
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: #ffffff;
-  color: #0f172a;
+  color: #18181b;
   font-size: 12.5px;
   font-family: inherit;
   outline: none;
 
+  &::placeholder {
+    color: #a1a1aa;
+  }
+
   &:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    border-color: #71717a;
+    box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.06);
   }
 `;
 
 const TextArea = styled.textarea`
   width: 100%;
-  min-height: 74px;
-  padding: 8px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  min-height: 70px;
+  padding: 7px 10px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: #ffffff;
-  color: #0f172a;
+  color: #18181b;
   font-size: 12.5px;
   font-family: inherit;
   line-height: 1.45;
   resize: vertical;
   outline: none;
 
+  &::placeholder {
+    color: #a1a1aa;
+  }
+
   &:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    border-color: #71717a;
+    box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.06);
   }
 `;
 
 const SelectInput = styled.select`
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
   background: #ffffff;
-  color: #0f172a;
+  color: #18181b;
   font-size: 12.5px;
   font-family: inherit;
   outline: none;
 
   &:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    border-color: #71717a;
+    box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.06);
   }
 `;
 
 const FieldHint = styled.span`
   font-size: 11px;
-  color: #64748b;
+  color: #71717a;
 `;
 
 const Accordion = styled.div`
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
   background: #ffffff;
   overflow: hidden;
 `;
@@ -369,23 +383,23 @@ const AccordionTrigger = styled.button`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 13px 15px;
+  padding: 11px 14px;
   border: none;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 12.5px;
-  font-weight: 700;
+  background: #fafafa;
+  color: #18181b;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   text-align: left;
 
   &:hover {
-    background: #f1f5f9;
+    background: #f4f4f5;
   }
 `;
 
 const AccordionBody = styled.div`
-  padding: 15px;
-  border-top: 1px solid #e2e8f0;
+  padding: 14px;
+  border-top: 1px solid #e4e4e7;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -394,14 +408,20 @@ const AccordionBody = styled.div`
 const InfoBanner = styled.div`
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 11px 13px;
-  border-radius: 10px;
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
-  color: #1e40af;
-  font-size: 12.5px;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #e4e4e7;
+  background: #fafafa;
+  color: #52525b;
+  font-size: 12px;
   line-height: 1.45;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: #71717a;
+  }
 `;
 
 const SwitchRow = styled.label`
@@ -420,36 +440,36 @@ const SwitchText = styled.div`
 `;
 
 const SwitchTitle = styled.span`
-  font-size: 13px;
-  font-weight: 600;
-  color: #0f172a;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #18181b;
 `;
 
 const SwitchDesc = styled.span`
   font-size: 11.5px;
-  color: #64748b;
+  color: #71717a;
 `;
 
 const SwitchTrack = styled.span<{ $checked: boolean }>`
   position: relative;
-  width: 38px;
-  height: 22px;
+  width: 34px;
+  height: 20px;
   border-radius: 999px;
-  background: ${({ $checked }) => ($checked ? "#10b981" : "#cbd5e1")};
-  transition: background 160ms ease;
+  background: ${({ $checked }) => ($checked ? "#18181b" : "#d4d4d8")};
+  transition: background 140ms ease;
   flex-shrink: 0;
 `;
 
 const SwitchThumb = styled.span<{ $checked: boolean }>`
   position: absolute;
   top: 2px;
-  left: ${({ $checked }) => ($checked ? "18px" : "2px")};
-  width: 18px;
-  height: 18px;
+  left: ${({ $checked }) => ($checked ? "16px" : "2px")};
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   background: #ffffff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
-  transition: left 160ms ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+  transition: left 140ms ease;
 `;
 
 const HiddenSwitchInput = styled.input`
@@ -460,7 +480,7 @@ const HiddenSwitchInput = styled.input`
   pointer-events: none;
 
   &:focus-visible + span {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #71717a;
     outline-offset: 2px;
   }
 `;
@@ -471,29 +491,29 @@ const CheckboxRow = styled.label`
   gap: 8px;
   font-size: 12px;
   font-weight: 500;
-  color: #1e293b;
+  color: #3f3f46;
   cursor: pointer;
 
   input {
     margin: 0;
-    accent-color: #2563eb;
+    accent-color: #18181b;
   }
 `;
 
 const ChipRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
 `;
 
 const PathChip = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid #e4e4e7;
+  background: #f4f4f5;
+  color: #3f3f46;
   font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 `;
@@ -501,10 +521,10 @@ const PathChip = styled.span`
 const CodePreview = styled.pre`
   margin: 0;
   padding: 12px;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #0f172a;
-  color: #e2e8f0;
+  border-radius: 6px;
+  border: 1px solid #27272a;
+  background: #18181b;
+  color: #e4e4e7;
   font-size: 11px;
   line-height: 1.5;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -514,7 +534,7 @@ const CodePreview = styled.pre`
 
 const RedirectForm = styled.form`
   display: grid;
-  grid-template-columns: 1fr 1fr 190px auto;
+  grid-template-columns: 1fr 1fr 180px auto;
   gap: 10px;
   align-items: end;
 
@@ -524,18 +544,18 @@ const RedirectForm = styled.form`
 `;
 
 const ErrorBanner = styled.div`
-  padding: 9px 11px;
-  border-radius: 8px;
-  border: 1px solid #fecdd3;
-  background: #fff1f2;
-  color: #be123c;
+  padding: 8px 11px;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
   font-size: 12px;
   font-weight: 500;
 `;
 
 const TableWrap = styled.div`
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
   overflow: hidden;
   background: #ffffff;
 `;
@@ -548,16 +568,16 @@ const Table = styled.table`
   th {
     text-align: left;
     font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-    padding: 10px 14px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
+    font-weight: 600;
+    color: #52525b;
+    padding: 9px 12px;
+    background: #fafafa;
+    border-bottom: 1px solid #e4e4e7;
   }
 
   td {
-    padding: 10px 14px;
-    border-bottom: 1px solid #f1f5f9;
+    padding: 9px 12px;
+    border-bottom: 1px solid #f4f4f5;
     vertical-align: middle;
   }
 
@@ -576,48 +596,45 @@ const RuleCell = styled.div`
 const MonoPath = styled.span`
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11.5px;
-  color: #0f172a;
+  color: #18181b;
 `;
 
 const StatusBadge = styled.span<{ $code: RedirectStatusCode }>`
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
-  border-radius: 999px;
+  padding: 2px 7px;
+  border-radius: 5px;
   font-size: 11px;
-  font-weight: 600;
-  border: 1px solid
-    ${({ $code }) => ($code === 301 || $code === 308 ? "#a7f3d0" : "#fde68a")};
-  background: ${({ $code }) =>
-    $code === 301 || $code === 308 ? "#ecfdf5" : "#fffbeb"};
-  color: ${({ $code }) =>
-    $code === 301 || $code === 308 ? "#065f46" : "#92400e"};
+  font-weight: 500;
+  border: 1px solid #e4e4e7;
+  background: #f4f4f5;
+  color: #3f3f46;
 `;
 
 const DeleteButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
-  color: #64748b;
+  color: #71717a;
   cursor: pointer;
 
   &:hover {
-    background: #fff1f2;
-    color: #e11d48;
+    background: #fef2f2;
+    color: #b91c1c;
   }
 `;
 
 const EmptyState = styled.div`
   padding: 24px;
   text-align: center;
-  color: #64748b;
-  font-size: 12.5px;
+  color: #71717a;
+  font-size: 12px;
 `;
 
 const ModalFooter = styled.div`
@@ -625,43 +642,47 @@ const ModalFooter = styled.div`
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 13px 20px;
-  border-top: 1px solid #e2e8f0;
-  background: #f8fafc;
+  padding: 12px 18px;
+  border-top: 1px solid #e4e4e7;
+  background: #fafafa;
+  flex-shrink: 0;
 `;
 
 const SecondaryButton = styled.button`
-  padding: 8px 15px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid #e4e4e7;
   background: #ffffff;
-  color: #334155;
-  font-size: 12.5px;
-  font-weight: 600;
+  color: #3f3f46;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
 
   &:hover {
-    background: #f1f5f9;
-    color: #0f172a;
+    background: #f4f4f5;
+    color: #18181b;
   }
 `;
 
 const PrimaryButton = styled.button`
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid #2563eb;
-  background: #2563eb;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 1px solid #18181b;
+  background: #18181b;
   color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: #1d4ed8;
+    background: #27272a;
+    border-color: #27272a;
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: not-allowed;
   }
 `;

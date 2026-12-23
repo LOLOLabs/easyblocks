@@ -486,6 +486,18 @@ export function StudioWorkspace() {
     };
   }, [activePage, activeCollection]);
 
+  // Close the SEO overlay drawer on Escape (when the Site SEO modal is not open)
+  useEffect(() => {
+    if (!isSeoPanelOpen || isSiteSeoModalOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSeoPanelOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isSeoPanelOpen, isSiteSeoModalOpen]);
+
   // Merge selected dynamic preview item into externalData["$.<rootParamProp>"]
   const effectiveExternalData = useMemo<ExternalData>(() => {
     if (
@@ -1356,7 +1368,7 @@ export function StudioWorkspace() {
             </div>
 
             {leftTab === "pages" ? (
-              <div className="eb-left-pane" style={{ overflowY: "auto" }}>
+              <div className="eb-left-pane">
                 <SitePagesPanel
                   backend={showcaseBackend}
                   pages={sitePages}
@@ -1632,14 +1644,8 @@ export function StudioWorkspace() {
 
         {isSeoPanelOpen && activePage && siteSettings ? (
           <aside
+            className="eb-seo-drawer"
             aria-label="Page SEO Auditor and Meta Editor"
-            style={{
-              width: 360,
-              flexShrink: 0,
-              borderLeft: "1px solid #e4e4e7",
-              background: "#ffffff",
-              overflowY: "auto",
-            }}
           >
             <PageSeoPanel
               page={activePage}
