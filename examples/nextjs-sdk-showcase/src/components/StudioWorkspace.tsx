@@ -27,18 +27,15 @@ import {
 } from "@lololabs/easyblocks-core";
 import { cleanString } from "@lololabs/easyblocks-utils";
 import {
-  Activity,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
   CopyPlus,
   ExternalLink,
-  Eye,
   FileText,
   GripVertical,
   Layers,
   LayoutGrid,
-  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -46,7 +43,6 @@ import {
   Save,
   Search,
   Settings,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
@@ -122,7 +118,7 @@ function makeLayoutThumb(label: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#f8fafc"/><rect x="18" y="24" width="284" height="132" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 4"/><rect x="38" y="48" width="110" height="12" rx="4" fill="#2563eb" fill-opacity="0.85"/><rect x="38" y="72" width="200" height="8" rx="3" fill="#94a3b8" fill-opacity="0.5"/><rect x="38" y="92" width="160" height="8" rx="3" fill="#94a3b8" fill-opacity="0.35"/><text x="160" y="138" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#334155">${safe}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#fafafa"/><rect x="18" y="24" width="284" height="132" rx="6" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="38" y="48" width="110" height="10" rx="3" fill="#18181b" fill-opacity="0.82"/><rect x="38" y="70" width="200" height="7" rx="3" fill="#a1a1aa" fill-opacity="0.5"/><rect x="38" y="88" width="160" height="7" rx="3" fill="#a1a1aa" fill-opacity="0.32"/><text x="160" y="138" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="500" fill="#52525b">${safe}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -171,11 +167,11 @@ const LAYOUT_PALETTE_ITEMS: PaletteCatalogItem[] = [
   },
   {
     id: "layout-page-slot",
-    label: "Page Content Area",
+    label: "Page Content Slot",
     category: "Header & Footer" as PaletteCategory,
-    description: "Where each page's unique content renders.",
+    description: "Renders the active page's content inside this layout.",
     badge: "Slot",
-    thumbnail: makeLayoutThumb("Page Content Area"),
+    thumbnail: makeLayoutThumb("Page Content Slot"),
     entry: {
       _id: "layout-slot-tpl",
       _component: "@easyblocks/page-slot",
@@ -320,9 +316,6 @@ export function StudioWorkspace() {
   const [activeDocId, setActiveDocId] = useState(initialDoc);
   const [documentRevision, setDocumentRevision] = useState(1);
   const [layoutRevision, setLayoutRevision] = useState(1);
-  const [theme, setTheme] = useState<"studio" | "classic">("classic");
-  const [iframeLoads, setIframeLoads] = useState(0);
-  const [statusNote, setStatusNote] = useState<string>("Ready");
   const [isBusy, setIsBusy] = useState(false);
 
   const [sitePages, setSitePages] = useState<PageRecord[]>([]);
@@ -376,8 +369,6 @@ export function StudioWorkspace() {
   );
 
   const mountRef = useRef<HTMLDivElement>(null);
-  const bridgeCountRef = useRef<HTMLSpanElement>(null);
-  const bridgeFramesCountRef = useRef(0);
   const isLeftPanelOpenRef = useRef(isLeftPanelOpen);
   isLeftPanelOpenRef.current = isLeftPanelOpen;
   const isModifiedRef = useRef(isModified);
@@ -571,70 +562,6 @@ export function StudioWorkspace() {
     sitePages,
   ]);
 
-  // Track iframe mount/load count cleanly without modifying SDK internals
-  useEffect(() => {
-    if (!ready || !mountRef.current) return;
-
-    const trackedIframes = new WeakSet<HTMLIFrameElement>();
-    const countedInitialLoad = new WeakSet<HTMLIFrameElement>();
-
-    const getIframeUrl = (iframe: HTMLIFrameElement): string => {
-      try {
-        return (
-          iframe.contentWindow?.location?.href ||
-          iframe.getAttribute("src") ||
-          ""
-        );
-      } catch {
-        return iframe.getAttribute("src") || "";
-      }
-    };
-
-    const isBlankUrl = (url: string) => !url || url === "about:blank";
-
-    const attachIframe = (iframe: HTMLIFrameElement) => {
-      if (trackedIframes.has(iframe)) return;
-      trackedIframes.add(iframe);
-
-      const handleLoad = () => {
-        if (isBlankUrl(getIframeUrl(iframe))) return;
-        if (!countedInitialLoad.has(iframe)) {
-          countedInitialLoad.add(iframe);
-          setIframeLoads((count) => Math.max(count, 1));
-          return;
-        }
-        setIframeLoads((count) => count + 1);
-      };
-      iframe.addEventListener("load", handleLoad);
-
-      if (
-        !countedInitialLoad.has(iframe) &&
-        iframe.contentDocument?.readyState === "complete" &&
-        !isBlankUrl(getIframeUrl(iframe))
-      ) {
-        countedInitialLoad.add(iframe);
-        setIframeLoads((count) => Math.max(count, 1));
-      }
-    };
-
-    const existing = mountRef.current.querySelector(
-      "#shopstory-canvas"
-    ) as HTMLIFrameElement | null;
-    if (existing) {
-      attachIframe(existing);
-    }
-
-    const observer = new MutationObserver(() => {
-      const el = mountRef.current?.querySelector(
-        "#shopstory-canvas"
-      ) as HTMLIFrameElement | null;
-      if (el) attachIframe(el);
-    });
-
-    observer.observe(mountRef.current, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [ready]);
-
   // Subscribe to zero-copy window.__easyblocksCanvasBridge frames + mirror live sections & selection
   useEffect(() => {
     if (!ready) return;
@@ -643,11 +570,6 @@ export function StudioWorkspace() {
     let pollTimer: number | null = null;
 
     const applyBridgePayload = (payload: BridgePayloadLike) => {
-      bridgeFramesCountRef.current += 1;
-      if (bridgeCountRef.current) {
-        bridgeCountRef.current.textContent = `Bridge frames: ${bridgeFramesCountRef.current}`;
-      }
-
       if (
         payload.formValues &&
         payload.formValues !== lastFormValuesRef.current
@@ -746,7 +668,6 @@ export function StudioWorkspace() {
       const editorCtx = (window as WindowWithBridge).editorWindowAPI
         ?.editorContext;
       if (!editorCtx?.actions?.insertItem) {
-        setStatusNote("Waiting for editor context…");
         return;
       }
 
@@ -766,10 +687,8 @@ export function StudioWorkspace() {
           index,
           block: blockCopy,
         });
-        setStatusNote(`Added "${item.label}"`);
       } catch (err) {
         console.warn("Could not insert block:", err);
-        setStatusNote(`Couldn't add "${item.label}" here`);
       }
     },
     [sections.length]
@@ -859,7 +778,6 @@ export function StudioWorkspace() {
       } catch (err) {
         console.warn("Drop failed safely:", err);
         removeIndicator();
-        setStatusNote("Couldn't drop that block here");
       } finally {
         setDraggingTemplate(null);
       }
@@ -876,29 +794,6 @@ export function StudioWorkspace() {
       removeIndicator();
     };
   }, [draggingTemplate]);
-
-  const handleOpenPickerModal = useCallback(async () => {
-    const editorCtx = (window as WindowWithBridge).editorWindowAPI
-      ?.editorContext;
-    if (
-      !editorCtx?.actions?.openComponentPicker ||
-      !editorCtx.actions.insertItem
-    ) {
-      return;
-    }
-    const fieldName = rootCollectionFieldRef.current;
-    const chosen = await editorCtx.actions.openComponentPicker({
-      path: fieldName,
-    });
-    if (chosen) {
-      editorCtx.actions.insertItem({
-        name: fieldName,
-        index: sections.length,
-        block: chosen,
-      });
-      setStatusNote(`Added "${chosen._component}"`);
-    }
-  }, [sections.length]);
 
   const handleMoveSection = useCallback((fromIdx: number, toIdx: number) => {
     const editorCtx = (window as WindowWithBridge).editorWindowAPI
@@ -918,7 +813,6 @@ export function StudioWorkspace() {
       editorCtx.form?.mutators?.move?.(fieldName, fromIdx, toIdx);
       return [`${fieldName}.${toIdx}`];
     });
-    setStatusNote(`Moved section ${fromIdx + 1} → ${toIdx + 1}`);
   }, []);
 
   const handleFocusSection = useCallback((index: number) => {
@@ -935,7 +829,6 @@ export function StudioWorkspace() {
     const actions = (window as WindowWithBridge).editorWindowAPI?.editorContext
       ?.actions;
     actions?.duplicateItems?.([`${fieldName}.${index}`]);
-    setStatusNote(`Duplicated section ${index + 1}`);
   }, []);
 
   const handleDeleteSection = useCallback((index: number) => {
@@ -943,26 +836,7 @@ export function StudioWorkspace() {
     const actions = (window as WindowWithBridge).editorWindowAPI?.editorContext
       ?.actions;
     actions?.removeItems?.([`${fieldName}.${index}`]);
-    setStatusNote(`Removed section ${index + 1}`);
   }, []);
-
-  const handleSwitchPage = useCallback(
-    async (nextDocId: string) => {
-      if (nextDocId === activeDocId || isBusy) return;
-      setIsBusy(true);
-      setStatusNote(`Flushing before switching to ${nextDocId}…`);
-      try {
-        await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
-        setActivePageId(null);
-        setActiveLayoutId(null);
-        setActiveDocId(nextDocId);
-        setStatusNote(`Switched to "${nextDocId}" (0 iframe reloads)`);
-      } finally {
-        setIsBusy(false);
-      }
-    },
-    [activeDocId, isBusy]
-  );
 
   const handleSelectSitePage = useCallback(
     async (page: PageRecord) => {
@@ -975,7 +849,6 @@ export function StudioWorkspace() {
         setActiveLayoutId(null);
         setActivePageId(page.id);
         setActiveDocId(page.documentId);
-        setStatusNote(`Editing "${page.title}" (${page.path})`);
       } finally {
         setIsBusy(false);
       }
@@ -997,7 +870,6 @@ export function StudioWorkspace() {
         setActiveLayoutId(layout.id);
         setActiveDocId(layout.documentId);
         setSeoPanelOpen(false);
-        setStatusNote(`Editing Header & Footer "${layout.name}"`);
       } finally {
         setIsBusy(false);
       }
@@ -1030,7 +902,6 @@ export function StudioWorkspace() {
       await showcaseBackend.pages.update(updated);
       await reloadSiteRecords();
       await syncShowcaseSiteStateToServer();
-      setStatusNote(`Saved SEO for "${activePage.title}"`);
     },
     [activePage, reloadSiteRecords]
   );
@@ -1040,7 +911,6 @@ export function StudioWorkspace() {
       await showcaseBackend.siteSettings.save(next);
       await reloadSiteRecords();
       await syncShowcaseSiteStateToServer();
-      setStatusNote("Saved Site SEO settings");
     },
     [reloadSiteRecords]
   );
@@ -1214,15 +1084,12 @@ export function StudioWorkspace() {
 
   const handleFlushSave = useCallback(async () => {
     setIsBusy(true);
-    setStatusNote("Flushing save…");
     try {
       await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
       if (activeLayoutId) {
         setLayoutRevision((r) => r + 1);
       }
       await syncShowcaseSiteStateToServer();
-      const stamp = new Date().toLocaleTimeString();
-      setStatusNote(`Saved & synced to SSR at ${stamp}`);
     } finally {
       setIsBusy(false);
     }
@@ -1231,15 +1098,32 @@ export function StudioWorkspace() {
   const handleResetPage = useCallback(async () => {
     if (isBusy) return;
     setIsBusy(true);
-    setStatusNote(`Resetting "${activeDocId}"…`);
     try {
       await resetShowcaseDocument(activeDocId);
       setDocumentRevision((rev) => rev + 1);
-      setStatusNote(`Reloaded "${activeDocId}" via documentRevision`);
     } finally {
       setIsBusy(false);
     }
   }, [activeDocId, isBusy]);
+
+  const routeBreadcrumb = useMemo(() => {
+    if (activeLayoutForEditing) {
+      return activeLayoutForEditing.scopePath &&
+        activeLayoutForEditing.scopePath !== "/"
+        ? `app${activeLayoutForEditing.scopePath}/layout`
+        : "app/layout";
+    }
+    if (!activePage) return activeDocId;
+    if (activePage.kind === "system") {
+      return activePage.systemPageType === "404"
+        ? "app / not-found"
+        : "app / error";
+    }
+    const clean = activePage.path.replace(/^\/+|\/+$/g, "");
+    return clean
+      ? `app / ${clean.split("/").join(" / ")} / page`
+      : "app / page";
+  }, [activeLayoutForEditing, activePage, activeDocId]);
 
   const filteredCategories = useMemo(() => {
     const q = cleanString(paletteQuery).toLowerCase();
@@ -1276,9 +1160,13 @@ export function StudioWorkspace() {
     <div className="eb-studio-shell">
       <div className="eb-studio-bar">
         <div className="eb-studio-group">
-          <Link href="/" className="eb-studio-back" title="Back to Overview">
-            <ArrowLeft size={13} />
-            <span>Back</span>
+          <Link
+            href="/"
+            className="eb-studio-btn is-icon"
+            title="Back"
+            aria-label="Back to overview"
+          >
+            <ArrowLeft size={14} />
           </Link>
 
           <button
@@ -1307,96 +1195,57 @@ export function StudioWorkspace() {
                 return next;
               });
             }}
-            className="eb-studio-btn"
-            title={
-              isLeftPanelOpen
-                ? "Hide Components & Layers panel"
-                : "Show Components & Layers panel"
-            }
+            className="eb-studio-btn is-icon"
+            title={isLeftPanelOpen ? "Hide sidebar" : "Show sidebar"}
+            aria-label={isLeftPanelOpen ? "Hide sidebar" : "Show sidebar"}
           >
             {isLeftPanelOpen ? (
-              <PanelLeftClose size={13} />
+              <PanelLeftClose size={14} />
             ) : (
-              <PanelLeftOpen size={13} />
+              <PanelLeftOpen size={14} />
             )}
-            <span>Library</span>
           </button>
 
-          <div
-            className="eb-studio-pills"
-            role="group"
-            aria-label="Switch active document without reloading canvas"
-          >
-            {SHOWCASE_PAGES.map((page) => {
-              const shortLabel =
-                page.id === "home"
-                  ? "Nooma"
-                  : page.id === "sections"
-                  ? "Sections"
-                  : page.id === "blank"
-                  ? "Simple"
-                  : page.id === "product"
-                  ? "Product"
-                  : page.id === "arrays"
-                  ? "Arrays"
-                  : page.id === "external-data"
-                  ? "External"
-                  : page.title;
-              return (
-                <button
-                  key={page.id}
-                  type="button"
-                  onClick={() => handleSwitchPage(page.id)}
-                  disabled={isBusy}
-                  title={page.title}
-                  className={`eb-studio-pill${
-                    activeDocId === page.id ? " is-active" : ""
-                  }`}
-                >
-                  {shortLabel}
-                </button>
-              );
-            })}
+          <span className="eb-studio-divider" aria-hidden="true" />
+
+          <div className="eb-studio-breadcrumb">
+            <span className="eb-studio-route">{routeBreadcrumb}</span>
+            {activePage && activePage.kind !== "system" ? (
+              <span className="eb-studio-route-title">{activePage.title}</span>
+            ) : null}
           </div>
+
+          {activeLayoutForEditing ? (
+            <button
+              type="button"
+              onClick={() => {
+                const targetPage =
+                  sitePages.find((p) => p.id === lastEditedPageIdRef.current) ??
+                  sitePages.find((p) => p.path === "/") ??
+                  sitePages[0];
+                if (targetPage) {
+                  void handleSelectSitePage(targetPage);
+                }
+              }}
+              className="eb-studio-btn"
+              title="Return to active page"
+            >
+              <ArrowLeft size={12} />
+              <span>Back to page</span>
+            </button>
+          ) : null}
         </div>
 
         <div className="eb-studio-group">
-          <div
-            className="eb-studio-pills"
-            role="group"
-            aria-label="Editor theme"
-          >
-            <button
-              type="button"
-              onClick={() => setTheme("studio")}
-              className={`eb-studio-pill${
-                theme === "studio" ? " is-active" : ""
-              }`}
-              title="Dot-grid Studio stage backdrop"
-            >
-              Studio
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme("classic")}
-              className={`eb-studio-pill${
-                theme === "classic" ? " is-active" : ""
-              }`}
-              title="Classic Easyblocks grey stage"
-            >
-              Classic
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={handleResetPage}
             disabled={isBusy}
-            className="eb-studio-btn"
-            title="Reset active document in IndexedDB & bump documentRevision"
+            className="eb-studio-btn is-icon"
+            title="Reset page"
+            aria-label="Reset page"
           >
-            <RotateCcw size={12} />
-            <span>Reset</span>
+            <RotateCcw size={13} />
           </button>
 
           <button
@@ -1404,99 +1253,27 @@ export function StudioWorkspace() {
             onClick={handleFlushSave}
             disabled={isBusy}
             className="eb-studio-btn"
-            title="Call window.editorWindowAPI.flushSave()"
+            title="Save changes"
           >
             <Save size={12} />
             <span>Save</span>
+            {isModified ? (
+              <span className="eb-dirty-dot" aria-label="Unsaved changes" />
+            ) : null}
           </button>
-        </div>
-
-        <div className="eb-studio-group">
-          <span
-            className="eb-studio-telemetry"
-            data-testid="iframe-load-counter"
-            title="Increments only when the #shopstory-canvas iframe actually reloads"
-          >
-            <Activity size={12} />
-            <span>Iframe loads: {iframeLoads}</span>
-          </span>
-
-          <span
-            className="eb-studio-telemetry"
-            data-testid="bridge-frame-counter"
-            title="Live updates delivered over window.__easyblocksCanvasBridge"
-          >
-            <Palette size={12} />
-            <span ref={bridgeCountRef}>Bridge frames: 0</span>
-          </span>
-
-          <span
-            className="eb-studio-status"
-            title={`${isModified ? "Modified · " : "Clean · "}${statusNote}`}
-          >
-            {isModified ? "Modified · " : "Clean · "}
-            {statusNote}
-          </span>
-
-          {activeLayoutForEditing ? (
-            <div
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-            >
-              <span
-                style={{
-                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  padding: "4px 8px",
-                  borderRadius: 6,
-                  background: "#f3e8ff",
-                  color: "#7e22ce",
-                  border: "1px solid #e9d5ff",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {activeLayoutForEditing.scopePath &&
-                activeLayoutForEditing.scopePath !== "/"
-                  ? `app${activeLayoutForEditing.scopePath}/layout`
-                  : "app/layout"}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const targetPage =
-                    sitePages.find(
-                      (p) => p.id === lastEditedPageIdRef.current
-                    ) ??
-                    sitePages.find((p) => p.path === "/") ??
-                    sitePages[0];
-                  if (targetPage) {
-                    void handleSelectSitePage(targetPage);
-                  }
-                }}
-                className="eb-studio-btn is-primary"
-                title="Finish editing layout and return to your page"
-              >
-                <ArrowLeft size={12} />
-                <span>Back to Page</span>
-              </button>
-            </div>
-          ) : null}
 
           <button
             type="button"
             onClick={() => setSeoPanelOpen((open) => !open)}
             disabled={!activePage}
-            className={`eb-studio-btn${isSeoPanelOpen ? " is-primary" : ""}`}
-            title="Search & Social Preview (Google readiness)"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            className={`eb-studio-btn${isSeoPanelOpen ? " is-active" : ""}`}
+            title="SEO settings for this page"
           >
             {liveSeoScore ? (
               <span
                 aria-hidden="true"
+                className="eb-seo-dot"
                 style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "999px",
                   background:
                     liveSeoScore.score >= 85
                       ? "#10b981"
@@ -1508,17 +1285,17 @@ export function StudioWorkspace() {
             ) : (
               <Search size={12} />
             )}
-            <span>{liveSeoScore ? `SEO · ${liveSeoScore.score}` : "SEO"}</span>
+            <span>{liveSeoScore ? `SEO ${liveSeoScore.score}` : "SEO"}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSiteSeoModalOpen(true)}
-            className="eb-studio-btn"
-            title="Site SEO Defaults, Robots.txt & Redirects"
+            className="eb-studio-btn is-icon"
+            title="Site settings & redirects"
+            aria-label="Site settings & redirects"
           >
-            <Settings size={12} />
-            <span>Site</span>
+            <Settings size={13} />
           </button>
 
           <a
@@ -1530,23 +1307,12 @@ export function StudioWorkspace() {
                 (window as WindowWithBridge).editorWindowAPI?.flushSave?.()
               ).then(() => syncShowcaseSiteStateToServer());
             }}
-            className="eb-studio-btn"
-            title={`Open live SSR route: ${activeLivePath}`}
-          >
-            <ExternalLink size={12} />
-            <span>Live SSR</span>
-          </a>
-
-          <Link
-            href={`/preview?doc=${encodeURIComponent(activeDocId)}`}
-            onClick={() => {
-              void (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
-            }}
             className="eb-studio-btn is-primary"
+            title={`Open ${activeLivePath}`}
           >
-            <Eye size={13} />
-            <span>Preview</span>
-          </Link>
+            <span>View Live</span>
+            <ExternalLink size={12} />
+          </a>
         </div>
       </div>
 
@@ -1565,7 +1331,7 @@ export function StudioWorkspace() {
                 }`}
               >
                 <FileText size={13} />
-                <span>Pages ({sitePages.length})</span>
+                <span>Pages</span>
               </button>
               <button
                 type="button"
@@ -1585,7 +1351,7 @@ export function StudioWorkspace() {
                 }`}
               >
                 <Layers size={13} />
-                <span>Layers ({sections.length})</span>
+                <span>Layers</span>
               </button>
             </div>
 
@@ -1622,17 +1388,9 @@ export function StudioWorkspace() {
                     type="search"
                     value={paletteQuery}
                     onChange={(e) => setPaletteQuery(e.target.value)}
-                    placeholder="Filter sections to drag…"
+                    placeholder="Search blocks…"
                     aria-label="Filter components"
                   />
-                </div>
-
-                <div className="eb-palette-hint">
-                  <Sparkles size={12} />
-                  <span>
-                    Drag any section onto the canvas, click <strong>+</strong>,
-                    or drag cards & FAQs inside the iframe.
-                  </span>
                 </div>
 
                 <div className="eb-palette-scroll">
@@ -1701,34 +1459,12 @@ export function StudioWorkspace() {
                     </div>
                   ))}
                 </div>
-
-                <div className="eb-left-footer">
-                  <button
-                    type="button"
-                    onClick={handleOpenPickerModal}
-                    className="eb-picker-modal-btn"
-                  >
-                    <LayoutGrid size={13} />
-                    <span>Open Native Section Picker Modal</span>
-                  </button>
-                </div>
               </div>
             ) : (
               <div className="eb-left-pane">
-                <div className="eb-palette-hint">
-                  <GripVertical size={12} />
-                  <span>
-                    Drag rows to reorder page sections cleanly, or click a layer
-                    to edit it in the right inspector.
-                  </span>
-                </div>
-
                 <div className="eb-palette-scroll">
                   {sections.length === 0 ? (
-                    <div className="eb-layers-empty">
-                      No sections on this page yet. Switch to Components and
-                      drag one onto the canvas.
-                    </div>
+                    <div className="eb-layers-empty">No sections yet.</div>
                   ) : (
                     <div className="eb-layers-list">
                       {sections.map((sec, idx) => {
@@ -1884,14 +1620,12 @@ export function StudioWorkspace() {
                   void handleEditLayoutFromCanvas(layoutDocId);
                 }}
                 heightMode="container"
-                theme={theme}
+                theme="classic"
                 canvasURL="/canvas"
                 readOnly={false}
               />
             ) : (
-              <div className="eb-studio-loading">
-                Seeding IndexedDB documents & site pages…
-              </div>
+              <div className="eb-studio-loading">Loading studio…</div>
             )}
           </div>
         </div>
@@ -1900,9 +1634,9 @@ export function StudioWorkspace() {
           <aside
             aria-label="Page SEO Auditor and Meta Editor"
             style={{
-              width: 380,
+              width: 360,
               flexShrink: 0,
-              borderLeft: "1px solid #e2e8f0",
+              borderLeft: "1px solid #e4e4e7",
               background: "#ffffff",
               overflowY: "auto",
             }}

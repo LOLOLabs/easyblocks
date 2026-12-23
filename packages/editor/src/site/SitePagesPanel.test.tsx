@@ -206,15 +206,15 @@ describe("SitePagesPanel (Next.js App Router Tree)", () => {
       />
     );
 
-    expect(
-      screen.getByRole("heading", { name: "App Router" })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pages" })).toBeInTheDocument();
 
     const appFolder = screen.getByTestId("folder-node-/");
     expect(within(appFolder).getByText("Default Layout")).toBeInTheDocument();
     expect(within(appFolder).getByText("Home")).toBeInTheDocument();
-    expect(within(appFolder).getByText("404 Page")).toBeInTheDocument();
-    expect(within(appFolder).getByText("Error Page")).toBeInTheDocument();
+    expect(within(appFolder).getByText("not-found")).toBeInTheDocument();
+    expect(within(appFolder).getByText("404")).toBeInTheDocument();
+    expect(within(appFolder).getByText("error")).toBeInTheDocument();
+    expect(within(appFolder).getByText("500")).toBeInTheDocument();
 
     const aboutFolder = within(appFolder).getByTestId("folder-node-/about");
     expect(within(aboutFolder).getByText("About")).toBeInTheDocument();
@@ -231,7 +231,6 @@ describe("SitePagesPanel (Next.js App Router Tree)", () => {
     });
     fireEvent.click(slugToggle);
     expect(within(slugFolder).getByText("Blog Post")).toBeInTheDocument();
-    expect(within(slugFolder).getByText("Blog Posts")).toBeInTheDocument();
 
     // Collapse /posts folder hides children
     const postsToggle = within(postsFolder).getByRole("button", {
@@ -332,12 +331,10 @@ describe("SitePagesPanel (Next.js App Router Tree)", () => {
     fireEvent.click(screen.getByRole("button", { name: "New Folder" }));
     const form = screen.getByRole("form", { name: "New Folder Form" });
 
-    fireEvent.change(within(form).getByLabelText("Folder Name"), {
+    fireEvent.change(within(form).getByLabelText("Name"), {
       target: { value: "Services" },
     });
-    fireEvent.click(
-      within(form).getByRole("button", { name: "Create Folder" })
-    );
+    fireEvent.click(within(form).getByRole("button", { name: "Create" }));
 
     await waitFor(() => {
       expect(onPagesChanged).toHaveBeenCalledTimes(1);
@@ -452,9 +449,7 @@ describe("SitePagesPanel (Next.js App Router Tree)", () => {
 
     const redirectCheckbox = within(drawer).getByRole("checkbox");
     expect(redirectCheckbox).toBeChecked();
-    expect(drawer).toHaveTextContent(
-      "Forward visitors from /about to /about-us automatically"
-    );
+    expect(drawer).toHaveTextContent("Redirect /about → /about-us (301)");
 
     fireEvent.click(within(drawer).getByRole("button", { name: "Save" }));
 
@@ -504,7 +499,7 @@ describe("SitePagesPanel (Next.js App Router Tree)", () => {
     ).toBeDisabled();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Page settings for 404 Page" })
+      screen.getByRole("button", { name: "Page settings for not-found" })
     );
     expect(
       within(screen.getByTestId(`page-drawer-${fixture.page404.id}`)).getByRole(
@@ -544,13 +539,13 @@ describe("SitePagesPanel (Next.js App Router Tree)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add Page" }));
     const form = screen.getByRole("form", { name: "Add Page Form" });
-    fireEvent.change(within(form).getByLabelText("Page Name"), {
+    fireEvent.change(within(form).getByLabelText("Title"), {
       target: { value: "Contact Us" },
     });
-    fireEvent.change(within(form).getByLabelText("Web Address (URL)"), {
+    fireEvent.change(within(form).getByLabelText("Slug"), {
       target: { value: "Invalid Slug!" },
     });
-    fireEvent.click(within(form).getByRole("button", { name: "Create Page" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Create" }));
 
     expect(await within(form).findByRole("alert")).toHaveTextContent(
       /Use lowercase letters, numbers, and hyphens only/i
@@ -574,11 +569,8 @@ describe("DynamicPreviewBar", () => {
       />
     );
 
-    expect(screen.getByText("Template")).toBeInTheDocument();
-    expect(screen.getByText("Previewing Blog Posts with:")).toBeInTheDocument();
-    expect(
-      screen.getByText("Changes here update every page in this group")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Dynamic")).toBeInTheDocument();
+    expect(screen.getByText("Blog Posts")).toBeInTheDocument();
 
     const select = screen.getByLabelText("Preview item");
     await waitFor(() => {

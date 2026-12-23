@@ -15,107 +15,21 @@ export interface DynamicPreviewBarProps {
   basePath?: string;
 }
 
-function joinPreviewPath(
-  basePath: string | undefined,
-  pattern: string,
-  selectedItem: DynamicCollectionItem | null,
-  paramName: string
-): string {
-  const cleanBase = basePath ? normalizeRoutePath(basePath) : "";
-  const basePrefix = cleanBase === "/" ? "" : cleanBase;
-  const normalizedPattern = normalizeRoutePath(pattern);
-
-  let resolved = normalizedPattern;
-  if (selectedItem) {
-    const catchAllRegex = new RegExp(`\\[\\.\\.\\.${paramName}\\]`);
-    const singleRegex = new RegExp(`\\[${paramName}\\]`);
-    if (catchAllRegex.test(resolved)) {
-      resolved = resolved.replace(catchAllRegex, selectedItem.slug);
-    } else if (singleRegex.test(resolved)) {
-      resolved = resolved.replace(singleRegex, selectedItem.slug);
-    } else {
-      resolved = resolved.replace(/\[(?:\.\.\.)?[^\]]+\]/, selectedItem.slug);
-    }
-  }
-
-  return `${basePrefix}${resolved}`;
-}
-
-const IconTemplate = () => (
-  <svg
-    width="13"
-    height="13"
-    viewBox="0 0 16 16"
-    fill="none"
-    aria-hidden="true"
-  >
-    <rect
-      x="2.25"
-      y="2.5"
-      width="11.5"
-      height="11"
-      rx="2"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    />
-    <path
-      d="M2.25 6.25H13.75M6.25 6.25V13.5"
-      stroke="currentColor"
-      strokeWidth="1.4"
-    />
-  </svg>
-);
-
-const IconSearch = () => (
-  <svg
-    width="12"
-    height="12"
-    viewBox="0 0 16 16"
-    fill="none"
-    aria-hidden="true"
-  >
-    <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" />
-    <path
-      d="M10.5 10.5L13.5 13.5"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-const IconLink = () => (
-  <svg
-    width="12"
-    height="12"
-    viewBox="0 0 16 16"
-    fill="none"
-    aria-hidden="true"
-  >
-    <path
-      d="M6.75 9.25L9.25 6.75M5.5 7L4.25 8.25C3.145 9.355 3.145 11.145 4.25 12.25C5.355 13.355 7.145 13.355 8.25 12.25L9.5 11M10.5 9L11.75 7.75C12.855 6.645 12.855 4.855 11.75 3.75C10.645 2.645 8.855 2.645 7.75 3.75L6.5 5"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
 const BarRoot = styled.div`
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 46px;
-  padding: 7px 16px;
-  background: linear-gradient(180deg, #fffbeb 0%, #fefce8 100%);
-  border-bottom: 1px solid #fde68a;
-  color: #78350f;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    sans-serif;
-  font-size: 12.5px;
-  box-sizing: border-box;
   flex-wrap: wrap;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 12px;
+  background: #fafafa;
+  border-bottom: 1px solid #e4e4e7;
+  color: #18181b;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  font-size: 12px;
+  line-height: 1.3;
+  box-sizing: border-box;
 
   *,
   *::before,
@@ -124,157 +38,116 @@ const BarRoot = styled.div`
   }
 `;
 
-const LeftCluster = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  flex: 1;
-  min-width: 240px;
-`;
-
-const TemplateBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #fef3c7;
-  border: 1px solid #fcd34d;
-  color: #92400e;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+const Badge = styled.span`
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  color: #52525b;
+  font-size: 10.5px;
+  font-weight: 500;
   white-space: nowrap;
 `;
 
-const PromptLabel = styled.span`
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #1e293b;
+const LabelText = styled.span`
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #52525b;
   white-space: nowrap;
 `;
 
-const SelectorGroup = styled.div`
+const ControlsGroup = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: nowrap;
-  min-width: 0;
-`;
-
-const FilterWrap = styled.div`
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-`;
-
-const FilterIconSlot = styled.span`
-  position: absolute;
-  left: 8px;
-  display: inline-flex;
-  color: #94a3b8;
-  pointer-events: none;
+  flex: 1 1 auto;
+  min-width: 180px;
 `;
 
 const FilterInput = styled.input`
-  width: 124px;
-  height: 30px;
-  padding: 0 8px 0 26px;
-  border-radius: 7px;
-  border: 1px solid #fcd34d;
+  width: 120px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid #e4e4e7;
+  border-radius: 5px;
   background: #ffffff;
-  color: #1e293b;
-  font-size: 12px;
+  color: #18181b;
+  font-size: 11.5px;
   outline: none;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
 
   &::placeholder {
-    color: #94a3b8;
+    color: #a1a1aa;
   }
 
   &:focus {
-    border-color: #d97706;
-    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+    border-color: #a1a1aa;
   }
 `;
 
-const ItemSelect = styled.select`
-  min-width: 168px;
-  max-width: 260px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 7px;
-  border: 1px solid #fcd34d;
+const SelectInput = styled.select`
+  min-width: 160px;
+  max-width: 240px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid #d4d4d8;
+  border-radius: 5px;
   background: #ffffff;
-  color: #1e293b;
-  font-size: 12px;
-  font-weight: 500;
+  color: #18181b;
+  font-size: 11.5px;
   outline: none;
-  cursor: pointer;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
 
   &:focus {
-    border-color: #d97706;
-    box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
-  }
-
-  &:disabled {
-    background: #fef9c3;
-    color: #78350f;
-    cursor: not-allowed;
+    border-color: #18181b;
   }
 `;
 
-const DraftBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
+const PathPill = styled.span`
   padding: 2px 7px;
-  border-radius: 999px;
-  background: #ffedd5;
-  border: 1px solid #fdba74;
-  color: #9a3412;
+  border-radius: 4px;
+  background: #f4f4f5;
+  color: #3f3f46;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10.5px;
-  font-weight: 700;
-  white-space: nowrap;
-`;
-
-const RightCluster = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-`;
-
-const ResolvedPill = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid #fde68a;
-  color: #1e293b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
-  font-weight: 500;
-  white-space: nowrap;
+  max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 280px;
-  box-shadow: 0 1px 2px rgba(120, 53, 15, 0.05);
-`;
-
-const HelperCaption = styled.span`
-  font-size: 11.5px;
-  color: #78350f;
   white-space: nowrap;
 `;
 
-const StatusText = styled.span<{ $error?: boolean }>`
-  font-size: 12px;
-  color: ${(p) => (p.$error ? "#b91c1c" : "#78350f")};
+const DraftTag = styled.span`
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  color: #71717a;
+  font-size: 10px;
+  font-weight: 500;
 `;
+
+function resolvePreviewPath(
+  pattern: string,
+  paramName: string | undefined,
+  slug: string | undefined,
+  basePath?: string
+): string {
+  const normalizedBase =
+    basePath && basePath.trim() && basePath.trim() !== "/"
+      ? normalizeRoutePath(basePath)
+      : "";
+  const normalizedPattern = normalizeRoutePath(pattern);
+  if (!slug) {
+    return `${normalizedBase}${normalizedPattern}`;
+  }
+  let resolved = normalizedPattern;
+  if (paramName) {
+    resolved = resolved
+      .replace(`[...${paramName}]`, slug)
+      .replace(`[${paramName}]`, slug);
+  } else {
+    resolved = resolved.replace(/\[\.\.\.[^\]]+\]|\[[^\]]+\]/, slug);
+  }
+  return `${normalizedBase}${normalizeRoutePath(resolved)}`;
+}
 
 export function DynamicPreviewBar({
   page,
@@ -285,40 +158,34 @@ export function DynamicPreviewBar({
 }: DynamicPreviewBarProps) {
   const [items, setItems] = useState<DynamicCollectionItem[]>([]);
   const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
     if (!collection) {
       setItems([]);
-      setLoadError(null);
       setLoading(false);
+      setError(null);
       return;
     }
 
+    let cancelled = false;
     setLoading(true);
-    setLoadError(null);
+    setError(null);
 
     collection
       .listItems()
       .then((result) => {
         if (!cancelled) {
           setItems(result);
+          setLoading(false);
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          setLoadError(
-            err instanceof Error
-              ? err.message
-              : "Couldn't load items to preview."
+          setError(
+            err instanceof Error ? err.message : "Failed to load items."
           );
-          setItems([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
           setLoading(false);
         }
       });
@@ -329,14 +196,14 @@ export function DynamicPreviewBar({
   }, [collection]);
 
   const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) {
+    const trimmed = query.trim().toLowerCase();
+    if (!trimmed) {
       return items;
     }
     return items.filter(
       (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.slug.toLowerCase().includes(q)
+        item.label.toLowerCase().includes(trimmed) ||
+        item.slug.toLowerCase().includes(trimmed)
     );
   }, [items, query]);
 
@@ -345,95 +212,77 @@ export function DynamicPreviewBar({
     [items, selectedItemId]
   );
 
-  const paramName =
-    page.dynamicConfig?.paramName ?? collection?.paramName ?? "slug";
-  const resolvedPath = useMemo(
-    () => joinPreviewPath(basePath, page.path, selectedItem, paramName),
-    [basePath, page.path, selectedItem, paramName]
+  const collectionLabel =
+    collection?.label ?? page.dynamicConfig?.collectionId ?? "Items";
+  const resolvedPath = resolvePreviewPath(
+    page.path,
+    page.dynamicConfig?.paramName ?? collection?.paramName,
+    selectedItem?.slug,
+    basePath
   );
 
-  const options = useMemo(() => {
-    if (
-      selectedItem &&
-      !filteredItems.some((item) => item.id === selectedItem.id)
-    ) {
-      return [selectedItem, ...filteredItems];
-    }
-    return filteredItems;
-  }, [filteredItems, selectedItem]);
-
-  const collectionLabel = collection?.label || "items";
-
   return (
-    <BarRoot role="region" aria-label="Template Preview Bar">
-      <LeftCluster>
-        <TemplateBadge>
-          <IconTemplate />
-          Template
-        </TemplateBadge>
+    <BarRoot
+      role="region"
+      aria-label="Dynamic page preview bar"
+      data-testid="dynamic-preview-bar"
+    >
+      <Badge>Dynamic</Badge>
+      <LabelText>{collectionLabel}</LabelText>
 
-        <PromptLabel>Previewing {collectionLabel} with:</PromptLabel>
-
-        {!collection ? (
-          <StatusText>No content group connected yet</StatusText>
-        ) : (
-          <SelectorGroup>
-            <FilterWrap>
-              <FilterIconSlot>
-                <IconSearch />
-              </FilterIconSlot>
-              <FilterInput
-                type="search"
-                aria-label="Filter preview items"
-                placeholder="Search..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </FilterWrap>
-            <ItemSelect
-              aria-label="Preview item"
-              disabled={loading || Boolean(loadError)}
-              value={selectedItemId ?? ""}
-              onChange={(e) => {
-                const id = e.target.value;
-                if (!id) {
-                  onSelectItem(null);
-                  return;
-                }
-                const found = items.find((item) => item.id === id) ?? null;
-                onSelectItem(found);
-              }}
-            >
-              <option value="">
-                {loading
-                  ? "Loading items..."
-                  : options.length === 0
-                  ? "No matching items"
-                  : "Choose an item..."}
+      {collection ? (
+        <ControlsGroup>
+          <FilterInput
+            type="search"
+            aria-label="Filter preview items"
+            placeholder="Filter…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <SelectInput
+            aria-label="Preview item"
+            value={selectedItemId ?? ""}
+            disabled={loading}
+            onChange={(e) => {
+              const nextId = e.target.value;
+              if (!nextId) {
+                onSelectItem(null);
+                return;
+              }
+              const found = items.find((item) => item.id === nextId) ?? null;
+              onSelectItem(found);
+            }}
+          >
+            <option value="">
+              {loading
+                ? "Loading…"
+                : filteredItems.length === 0
+                ? "No items"
+                : "Select item…"}
+            </option>
+            {filteredItems.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
               </option>
-              {options.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </ItemSelect>
-            {selectedItem?.published === false && (
-              <DraftBadge>Draft</DraftBadge>
-            )}
-            {loadError && <StatusText $error>{loadError}</StatusText>}
-          </SelectorGroup>
-        )}
-      </LeftCluster>
+            ))}
+          </SelectInput>
+          {selectedItem && selectedItem.published === false ? (
+            <DraftTag>Draft</DraftTag>
+          ) : null}
+        </ControlsGroup>
+      ) : (
+        <LabelText style={{ color: "#a1a1aa" }}>No collection bound</LabelText>
+      )}
 
-      <RightCluster>
-        <ResolvedPill title={resolvedPath} data-testid="dynamic-preview-path">
-          <IconLink />
+      {error ? (
+        <span role="alert" style={{ color: "#b91c1c", fontSize: 11 }}>
+          {error}
+        </span>
+      ) : (
+        <PathPill data-testid="dynamic-preview-path" title={resolvedPath}>
           {resolvedPath}
-        </ResolvedPill>
-        <HelperCaption>
-          Changes here update every page in this group
-        </HelperCaption>
-      </RightCluster>
+        </PathPill>
+      )}
     </BarRoot>
   );
 }
