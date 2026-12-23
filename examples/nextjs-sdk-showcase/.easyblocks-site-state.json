@@ -17682,10 +17682,13 @@
         },
         "structuredData": {
           "preset": "WebPage"
+        },
+        "robots": {
+          "index": true
         }
       },
       "createdAt": "2026-01-15T00:00:00.000Z",
-      "updatedAt": "2026-01-15T00:00:00.000Z",
+      "updatedAt": "2026-12-23T19:04:03.992Z",
       "publishedAt": "2026-01-15T00:00:00.000Z"
     },
     {

@@ -254,20 +254,45 @@ const TabButton = styled.button<{ $active: boolean }>`
 `;
 
 const ModalBody = styled.div`
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   padding: 16px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d4d4d8;
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa;
+  }
+`;
+
+const ModalBodyContent = styled.div`
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding-bottom: 8px;
 `;
 
 const Section = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+  flex-shrink: 0;
   padding: 14px;
   border: 1px solid #e4e4e7;
   border-radius: 8px;
@@ -295,6 +320,7 @@ const FieldGroup = styled.div`
   display: flex;
   flex-direction: column;
   gap: 5px;
+  flex-shrink: 0;
 `;
 
 const FieldLabel = styled.label`
@@ -374,10 +400,10 @@ const Accordion = styled.div`
   border: 1px solid #e4e4e7;
   border-radius: 8px;
   background: #ffffff;
-  overflow: hidden;
+  flex-shrink: 0;
 `;
 
-const AccordionTrigger = styled.button`
+const AccordionTrigger = styled.button<{ $open?: boolean }>`
   width: 100%;
   display: flex;
   align-items: center;
@@ -385,6 +411,7 @@ const AccordionTrigger = styled.button`
   gap: 8px;
   padding: 11px 14px;
   border: none;
+  border-radius: ${({ $open }) => ($open ? "7px 7px 0 0" : "7px")};
   background: #fafafa;
   color: #18181b;
   font-size: 12px;
@@ -400,6 +427,7 @@ const AccordionTrigger = styled.button`
 const AccordionBody = styled.div`
   padding: 14px;
   border-top: 1px solid #e4e4e7;
+  border-radius: 0 0 7px 7px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -409,6 +437,7 @@ const InfoBanner = styled.div`
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  flex-shrink: 0;
   padding: 10px 12px;
   border-radius: 6px;
   border: 1px solid #e4e4e7;
@@ -557,6 +586,7 @@ const TableWrap = styled.div`
   border: 1px solid #e4e4e7;
   border-radius: 8px;
   overflow: hidden;
+  flex-shrink: 0;
   background: #ffffff;
 `;
 
@@ -903,532 +933,535 @@ export const SiteSeoModal: React.FC<SiteSeoModalProps> = ({
         </TabBar>
 
         <ModalBody>
-          {activeTab === "branding" && (
-            <>
-              <Section>
-                <SectionTitle>Your Website Basics</SectionTitle>
-                <TwoColGrid>
+          <ModalBodyContent>
+            {activeTab === "branding" && (
+              <>
+                <Section>
+                  <SectionTitle>Your Website Basics</SectionTitle>
+                  <TwoColGrid>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-site-seo-name">
+                        Site Name
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-site-seo-name"
+                        type="text"
+                        placeholder="My Awesome Brand"
+                        value={draft.seo.siteName}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            siteName: e.target.value,
+                            seo: { ...prev.seo, siteName: e.target.value },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-site-seo-url">
+                        Website Address (URL)
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-site-seo-url"
+                        type="url"
+                        placeholder="https://mybrand.com"
+                        value={draft.seo.siteUrl}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            siteUrl: e.target.value,
+                            seo: { ...prev.seo, siteUrl: e.target.value },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+                  </TwoColGrid>
+
                   <FieldGroup>
-                    <FieldLabel htmlFor="eb-site-seo-name">
-                      Site Name
+                    <FieldLabel htmlFor="eb-site-seo-template">
+                      Brand Name after Page Title
                     </FieldLabel>
                     <TextInput
-                      id="eb-site-seo-name"
+                      id="eb-site-seo-template"
                       type="text"
-                      placeholder="My Awesome Brand"
-                      value={draft.seo.siteName}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          siteName: e.target.value,
-                          seo: { ...prev.seo, siteName: e.target.value },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-site-seo-url">
-                      Website Address (URL)
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-site-seo-url"
-                      type="url"
-                      placeholder="https://mybrand.com"
-                      value={draft.seo.siteUrl}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          siteUrl: e.target.value,
-                          seo: { ...prev.seo, siteUrl: e.target.value },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-                </TwoColGrid>
-
-                <FieldGroup>
-                  <FieldLabel htmlFor="eb-site-seo-template">
-                    Brand Name after Page Title
-                  </FieldLabel>
-                  <TextInput
-                    id="eb-site-seo-template"
-                    type="text"
-                    placeholder="%s | My Brand"
-                    value={draft.seo.titleTemplate ?? ""}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        seo: {
-                          ...prev.seo,
-                          titleTemplate: e.target.value || undefined,
-                        },
-                      }))
-                    }
-                  />
-                  <FieldHint>
-                    Use %s where each page title goes (for example: &ldquo;About
-                    | My Brand&rdquo;).
-                  </FieldHint>
-                </FieldGroup>
-
-                <TwoColGrid>
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-site-seo-default-og">
-                      Default Share Image
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-site-seo-default-og"
-                      type="url"
-                      placeholder="https://mybrand.com/share-image.jpg"
-                      value={draft.seo.defaultOgImage ?? ""}
+                      placeholder="%s | My Brand"
+                      value={draft.seo.titleTemplate ?? ""}
                       onChange={(e) =>
                         setDraft((prev) => ({
                           ...prev,
                           seo: {
                             ...prev.seo,
-                            defaultOgImage: e.target.value || undefined,
+                            titleTemplate: e.target.value || undefined,
                           },
                         }))
                       }
                     />
                     <FieldHint>
-                      Shown when someone shares a page without its own image.
+                      Use %s where each page title goes (for example:
+                      &ldquo;About | My Brand&rdquo;).
                     </FieldHint>
                   </FieldGroup>
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-site-seo-favicon">
-                      Favicon (Browser Tab Icon)
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-site-seo-favicon"
-                      type="url"
-                      placeholder="https://mybrand.com/favicon.ico"
-                      value={draft.seo.faviconUrl ?? ""}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          seo: {
-                            ...prev.seo,
-                            faviconUrl: e.target.value || undefined,
-                          },
-                        }))
-                      }
-                    />
-                    <FieldHint>
-                      Small icon shown on browser tabs and Google results.
-                    </FieldHint>
-                  </FieldGroup>
-                </TwoColGrid>
-              </Section>
 
-              <Section>
-                <SectionTitle>Business &amp; Organization Info</SectionTitle>
-                <TwoColGrid>
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-site-org-name">
-                      Business / Organization Name
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-site-org-name"
-                      type="text"
-                      placeholder="My Brand LLC"
-                      value={draft.seo.organization?.name ?? ""}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          seo: {
-                            ...prev.seo,
-                            organization: {
-                              ...prev.seo.organization,
-                              name: e.target.value || undefined,
+                  <TwoColGrid>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-site-seo-default-og">
+                        Default Share Image
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-site-seo-default-og"
+                        type="url"
+                        placeholder="https://mybrand.com/share-image.jpg"
+                        value={draft.seo.defaultOgImage ?? ""}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            seo: {
+                              ...prev.seo,
+                              defaultOgImage: e.target.value || undefined,
                             },
-                          },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-site-org-logo">
-                      Logo Link
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-site-org-logo"
-                      type="url"
-                      placeholder="https://mybrand.com/logo.png"
-                      value={draft.seo.organization?.logoUrl ?? ""}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          seo: {
-                            ...prev.seo,
-                            organization: {
-                              ...prev.seo.organization,
-                              logoUrl: e.target.value || undefined,
+                          }))
+                        }
+                      />
+                      <FieldHint>
+                        Shown when someone shares a page without its own image.
+                      </FieldHint>
+                    </FieldGroup>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-site-seo-favicon">
+                        Favicon (Browser Tab Icon)
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-site-seo-favicon"
+                        type="url"
+                        placeholder="https://mybrand.com/favicon.ico"
+                        value={draft.seo.faviconUrl ?? ""}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            seo: {
+                              ...prev.seo,
+                              faviconUrl: e.target.value || undefined,
                             },
-                          },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-                </TwoColGrid>
+                          }))
+                        }
+                      />
+                      <FieldHint>
+                        Small icon shown on browser tabs and Google results.
+                      </FieldHint>
+                    </FieldGroup>
+                  </TwoColGrid>
+                </Section>
 
-                <TwoColGrid>
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-site-org-email">
-                      Contact Email
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-site-org-email"
-                      type="email"
-                      placeholder="hello@mybrand.com"
-                      value={draft.seo.organization?.contactEmail ?? ""}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          seo: {
-                            ...prev.seo,
-                            organization: {
-                              ...prev.seo.organization,
-                              contactEmail: e.target.value || undefined,
-                            },
-                          },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-site-seo-twitter">
-                      X / Twitter Handle
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-site-seo-twitter"
-                      type="text"
-                      placeholder="@mybrand"
-                      value={draft.seo.twitterHandle ?? ""}
-                      onChange={(e) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          seo: {
-                            ...prev.seo,
-                            twitterHandle: e.target.value || undefined,
-                          },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-                </TwoColGrid>
-
-                <FieldGroup>
-                  <FieldLabel htmlFor="eb-site-org-sameas">
-                    Social Profile Links
-                  </FieldLabel>
-                  <TextArea
-                    id="eb-site-org-sameas"
-                    placeholder={
-                      "https://instagram.com/mybrand\nhttps://linkedin.com/company/mybrand"
-                    }
-                    value={sameAsText}
-                    onChange={(e) => setSameAsText(e.target.value)}
-                  />
-                  <FieldHint>One profile link per line.</FieldHint>
-                </FieldGroup>
-              </Section>
-
-              <Accordion>
-                <AccordionTrigger
-                  type="button"
-                  aria-expanded={verificationExpanded}
-                  onClick={() => setVerificationExpanded((prev) => !prev)}
-                >
-                  <span>Search Console Verification (Optional)</span>
-                  <ChevronIcon open={verificationExpanded} />
-                </AccordionTrigger>
-                {verificationExpanded && (
-                  <AccordionBody>
-                    <FieldHint>
-                      Paste your verification codes if Google Search Console or
-                      Bing Webmaster Tools asks you to verify ownership.
-                    </FieldHint>
-                    <TwoColGrid>
-                      <FieldGroup>
-                        <FieldLabel htmlFor="eb-site-verify-google">
-                          Google Verification Code
-                        </FieldLabel>
-                        <TextInput
-                          id="eb-site-verify-google"
-                          type="text"
-                          value={draft.seo.verification?.google ?? ""}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              seo: {
-                                ...prev.seo,
-                                verification: {
-                                  ...prev.seo.verification,
-                                  google: e.target.value || undefined,
-                                },
+                <Section>
+                  <SectionTitle>Business &amp; Organization Info</SectionTitle>
+                  <TwoColGrid>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-site-org-name">
+                        Business / Organization Name
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-site-org-name"
+                        type="text"
+                        placeholder="My Brand LLC"
+                        value={draft.seo.organization?.name ?? ""}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            seo: {
+                              ...prev.seo,
+                              organization: {
+                                ...prev.seo.organization,
+                                name: e.target.value || undefined,
                               },
-                            }))
-                          }
-                        />
-                      </FieldGroup>
-                      <FieldGroup>
-                        <FieldLabel htmlFor="eb-site-verify-bing">
-                          Bing Verification Code
-                        </FieldLabel>
-                        <TextInput
-                          id="eb-site-verify-bing"
-                          type="text"
-                          value={draft.seo.verification?.bing ?? ""}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              seo: {
-                                ...prev.seo,
-                                verification: {
-                                  ...prev.seo.verification,
-                                  bing: e.target.value || undefined,
-                                },
+                            },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-site-org-logo">
+                        Logo Link
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-site-org-logo"
+                        type="url"
+                        placeholder="https://mybrand.com/logo.png"
+                        value={draft.seo.organization?.logoUrl ?? ""}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            seo: {
+                              ...prev.seo,
+                              organization: {
+                                ...prev.seo.organization,
+                                logoUrl: e.target.value || undefined,
                               },
-                            }))
-                          }
-                        />
-                      </FieldGroup>
-                    </TwoColGrid>
-                  </AccordionBody>
-                )}
-              </Accordion>
-            </>
-          )}
+                            },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+                  </TwoColGrid>
 
-          {activeTab === "redirects" && (
-            <>
-              <InfoBanner>
-                <InfoIcon />
-                <span>
-                  Moved a page? Forward old links automatically so visitors
-                  never hit a 404.
-                </span>
-              </InfoBanner>
+                  <TwoColGrid>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-site-org-email">
+                        Contact Email
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-site-org-email"
+                        type="email"
+                        placeholder="hello@mybrand.com"
+                        value={draft.seo.organization?.contactEmail ?? ""}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            seo: {
+                              ...prev.seo,
+                              organization: {
+                                ...prev.seo.organization,
+                                contactEmail: e.target.value || undefined,
+                              },
+                            },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-site-seo-twitter">
+                        X / Twitter Handle
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-site-seo-twitter"
+                        type="text"
+                        placeholder="@mybrand"
+                        value={draft.seo.twitterHandle ?? ""}
+                        onChange={(e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            seo: {
+                              ...prev.seo,
+                              twitterHandle: e.target.value || undefined,
+                            },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+                  </TwoColGrid>
 
-              <Section>
-                <SectionTitle>Forward an Old Link</SectionTitle>
-                <RedirectForm onSubmit={handleAddRedirect}>
                   <FieldGroup>
-                    <FieldLabel htmlFor="eb-redirect-from">
-                      Old web link
+                    <FieldLabel htmlFor="eb-site-org-sameas">
+                      Social Profile Links
                     </FieldLabel>
-                    <TextInput
-                      id="eb-redirect-from"
-                      type="text"
-                      placeholder="/old-page"
-                      value={fromPath}
-                      onChange={(e) => {
-                        setFromPath(e.target.value);
-                        if (redirectError) setRedirectError(null);
-                      }}
-                    />
-                  </FieldGroup>
-
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-redirect-to">
-                      New web link
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-redirect-to"
-                      type="text"
-                      placeholder="/new-page"
-                      value={toPath}
-                      onChange={(e) => {
-                        setToPath(e.target.value);
-                        if (redirectError) setRedirectError(null);
-                      }}
-                    />
-                  </FieldGroup>
-
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-redirect-code">Type</FieldLabel>
-                    <SelectInput
-                      id="eb-redirect-code"
-                      value={String(statusCode)}
-                      onChange={(e) =>
-                        setStatusCode(
-                          Number(e.target.value) as RedirectStatusCode
-                        )
+                    <TextArea
+                      id="eb-site-org-sameas"
+                      placeholder={
+                        "https://instagram.com/mybrand\nhttps://linkedin.com/company/mybrand"
                       }
-                    >
-                      <option value="301">Permanent (Recommended)</option>
-                      <option value="302">Temporary</option>
-                    </SelectInput>
+                      value={sameAsText}
+                      onChange={(e) => setSameAsText(e.target.value)}
+                    />
+                    <FieldHint>One profile link per line.</FieldHint>
                   </FieldGroup>
+                </Section>
 
-                  <PrimaryButton type="submit">Add forward</PrimaryButton>
-                </RedirectForm>
-
-                {redirectError && (
-                  <ErrorBanner role="alert">{redirectError}</ErrorBanner>
-                )}
-              </Section>
-
-              <TableWrap>
-                {redirects.length === 0 ? (
-                  <EmptyState>
-                    No link forwards yet. Add one above whenever you rename or
-                    move a page.
-                  </EmptyState>
-                ) : (
-                  <Table>
-                    <thead>
-                      <tr>
-                        <th>Forwarding Rule</th>
-                        <th>Type</th>
-                        <th>Status</th>
-                        <th style={{ width: 48 }} aria-label="Actions" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {redirects.map((redirect) => (
-                        <tr key={redirect.id}>
-                          <td>
-                            <RuleCell>
-                              <MonoPath>{redirect.fromPath}</MonoPath>
-                              <ArrowRightIcon />
-                              <MonoPath>{redirect.toPath}</MonoPath>
-                            </RuleCell>
-                          </td>
-                          <td>
-                            <StatusBadge $code={redirect.statusCode}>
-                              {getRedirectTypeLabel(redirect.statusCode)} (
-                              {redirect.statusCode})
-                            </StatusBadge>
-                          </td>
-                          <td>
-                            <CheckboxRow>
-                              <input
-                                type="checkbox"
-                                checked={redirect.enabled}
-                                aria-label={`Toggle redirect ${redirect.fromPath}`}
-                                onChange={() => onToggleRedirect?.(redirect)}
-                              />
-                              <span>
-                                {redirect.enabled ? "Active" : "Paused"}
-                              </span>
-                            </CheckboxRow>
-                          </td>
-                          <td>
-                            <DeleteButton
-                              type="button"
-                              aria-label={`Delete redirect ${redirect.fromPath}`}
-                              onClick={() => onDeleteRedirect?.(redirect.id)}
-                            >
-                              <TrashIcon />
-                            </DeleteButton>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                )}
-              </TableWrap>
-            </>
-          )}
-
-          {activeTab === "crawlers" && (
-            <>
-              <InfoBanner>
-                <InfoIcon />
-                <span>Most websites don&apos;t need to touch this.</span>
-              </InfoBanner>
-
-              <Section>
-                <SwitchRow htmlFor="eb-site-robots-allow-all">
-                  <SwitchText>
-                    <SwitchTitle>
-                      Let Google and search engines explore my site
-                    </SwitchTitle>
-                    <SwitchDesc>
-                      {allowAllCrawlers
-                        ? "Search engines can discover and index your public pages."
-                        : "Search engines are asked not to crawl your site."}
-                    </SwitchDesc>
-                  </SwitchText>
-                  <HiddenSwitchInput
-                    id="eb-site-robots-allow-all"
-                    type="checkbox"
-                    role="switch"
-                    checked={allowAllCrawlers}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        seo: {
-                          ...prev.seo,
-                          robotsTxt: {
-                            ...prev.seo.robotsTxt,
-                            allowAll: e.target.checked,
-                          },
-                        },
-                      }))
-                    }
-                  />
-                  <SwitchTrack $checked={allowAllCrawlers} aria-hidden="true">
-                    <SwitchThumb $checked={allowAllCrawlers} />
-                  </SwitchTrack>
-                </SwitchRow>
-
-                <FieldGroup>
-                  <FieldLabel htmlFor="eb-site-robots-disallow">
-                    Blocked private paths
-                  </FieldLabel>
-                  <TextArea
-                    id="eb-site-robots-disallow"
-                    placeholder={"/studio\n/canvas\n/preview\n/api"}
-                    value={disallowText}
-                    onChange={(e) => setDisallowText(e.target.value)}
-                  />
-                  <FieldHint>One path per line.</FieldHint>
-                  {robotsDraftPaths.length > 0 && (
-                    <ChipRow>
-                      {robotsDraftPaths.map((path) => (
-                        <PathChip key={path}>{path}</PathChip>
-                      ))}
-                    </ChipRow>
+                <Accordion>
+                  <AccordionTrigger
+                    type="button"
+                    $open={verificationExpanded}
+                    aria-expanded={verificationExpanded}
+                    onClick={() => setVerificationExpanded((prev) => !prev)}
+                  >
+                    <span>Search Console Verification (Optional)</span>
+                    <ChevronIcon open={verificationExpanded} />
+                  </AccordionTrigger>
+                  {verificationExpanded && (
+                    <AccordionBody>
+                      <FieldHint>
+                        Paste your verification codes if Google Search Console
+                        or Bing Webmaster Tools asks you to verify ownership.
+                      </FieldHint>
+                      <TwoColGrid>
+                        <FieldGroup>
+                          <FieldLabel htmlFor="eb-site-verify-google">
+                            Google Verification Code
+                          </FieldLabel>
+                          <TextInput
+                            id="eb-site-verify-google"
+                            type="text"
+                            value={draft.seo.verification?.google ?? ""}
+                            onChange={(e) =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                seo: {
+                                  ...prev.seo,
+                                  verification: {
+                                    ...prev.seo.verification,
+                                    google: e.target.value || undefined,
+                                  },
+                                },
+                              }))
+                            }
+                          />
+                        </FieldGroup>
+                        <FieldGroup>
+                          <FieldLabel htmlFor="eb-site-verify-bing">
+                            Bing Verification Code
+                          </FieldLabel>
+                          <TextInput
+                            id="eb-site-verify-bing"
+                            type="text"
+                            value={draft.seo.verification?.bing ?? ""}
+                            onChange={(e) =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                seo: {
+                                  ...prev.seo,
+                                  verification: {
+                                    ...prev.seo.verification,
+                                    bing: e.target.value || undefined,
+                                  },
+                                },
+                              }))
+                            }
+                          />
+                        </FieldGroup>
+                      </TwoColGrid>
+                    </AccordionBody>
                   )}
-                </FieldGroup>
+                </Accordion>
+              </>
+            )}
+
+            {activeTab === "redirects" && (
+              <>
+                <InfoBanner>
+                  <InfoIcon />
+                  <span>
+                    Moved a page? Forward old links automatically so visitors
+                    never hit a 404.
+                  </span>
+                </InfoBanner>
+
+                <Section>
+                  <SectionTitle>Forward an Old Link</SectionTitle>
+                  <RedirectForm onSubmit={handleAddRedirect}>
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-redirect-from">
+                        Old web link
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-redirect-from"
+                        type="text"
+                        placeholder="/old-page"
+                        value={fromPath}
+                        onChange={(e) => {
+                          setFromPath(e.target.value);
+                          if (redirectError) setRedirectError(null);
+                        }}
+                      />
+                    </FieldGroup>
+
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-redirect-to">
+                        New web link
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-redirect-to"
+                        type="text"
+                        placeholder="/new-page"
+                        value={toPath}
+                        onChange={(e) => {
+                          setToPath(e.target.value);
+                          if (redirectError) setRedirectError(null);
+                        }}
+                      />
+                    </FieldGroup>
+
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-redirect-code">Type</FieldLabel>
+                      <SelectInput
+                        id="eb-redirect-code"
+                        value={String(statusCode)}
+                        onChange={(e) =>
+                          setStatusCode(
+                            Number(e.target.value) as RedirectStatusCode
+                          )
+                        }
+                      >
+                        <option value="301">Permanent (Recommended)</option>
+                        <option value="302">Temporary</option>
+                      </SelectInput>
+                    </FieldGroup>
+
+                    <PrimaryButton type="submit">Add forward</PrimaryButton>
+                  </RedirectForm>
+
+                  {redirectError && (
+                    <ErrorBanner role="alert">{redirectError}</ErrorBanner>
+                  )}
+                </Section>
+
+                <TableWrap>
+                  {redirects.length === 0 ? (
+                    <EmptyState>
+                      No link forwards yet. Add one above whenever you rename or
+                      move a page.
+                    </EmptyState>
+                  ) : (
+                    <Table>
+                      <thead>
+                        <tr>
+                          <th>Forwarding Rule</th>
+                          <th>Type</th>
+                          <th>Status</th>
+                          <th style={{ width: 48 }} aria-label="Actions" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {redirects.map((redirect) => (
+                          <tr key={redirect.id}>
+                            <td>
+                              <RuleCell>
+                                <MonoPath>{redirect.fromPath}</MonoPath>
+                                <ArrowRightIcon />
+                                <MonoPath>{redirect.toPath}</MonoPath>
+                              </RuleCell>
+                            </td>
+                            <td>
+                              <StatusBadge $code={redirect.statusCode}>
+                                {getRedirectTypeLabel(redirect.statusCode)} (
+                                {redirect.statusCode})
+                              </StatusBadge>
+                            </td>
+                            <td>
+                              <CheckboxRow>
+                                <input
+                                  type="checkbox"
+                                  checked={redirect.enabled}
+                                  aria-label={`Toggle redirect ${redirect.fromPath}`}
+                                  onChange={() => onToggleRedirect?.(redirect)}
+                                />
+                                <span>
+                                  {redirect.enabled ? "Active" : "Paused"}
+                                </span>
+                              </CheckboxRow>
+                            </td>
+                            <td>
+                              <DeleteButton
+                                type="button"
+                                aria-label={`Delete redirect ${redirect.fromPath}`}
+                                onClick={() => onDeleteRedirect?.(redirect.id)}
+                              >
+                                <TrashIcon />
+                              </DeleteButton>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
+                  )}
+                </TableWrap>
+              </>
+            )}
+
+            {activeTab === "crawlers" && (
+              <>
+                <InfoBanner>
+                  <InfoIcon />
+                  <span>Most websites don&apos;t need to touch this.</span>
+                </InfoBanner>
+
+                <Section>
+                  <SwitchRow htmlFor="eb-site-robots-allow-all">
+                    <SwitchText>
+                      <SwitchTitle>
+                        Let Google and search engines explore my site
+                      </SwitchTitle>
+                      <SwitchDesc>
+                        {allowAllCrawlers
+                          ? "Search engines can discover and index your public pages."
+                          : "Search engines are asked not to crawl your site."}
+                      </SwitchDesc>
+                    </SwitchText>
+                    <HiddenSwitchInput
+                      id="eb-site-robots-allow-all"
+                      type="checkbox"
+                      role="switch"
+                      checked={allowAllCrawlers}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          seo: {
+                            ...prev.seo,
+                            robotsTxt: {
+                              ...prev.seo.robotsTxt,
+                              allowAll: e.target.checked,
+                            },
+                          },
+                        }))
+                      }
+                    />
+                    <SwitchTrack $checked={allowAllCrawlers} aria-hidden="true">
+                      <SwitchThumb $checked={allowAllCrawlers} />
+                    </SwitchTrack>
+                  </SwitchRow>
+
+                  <FieldGroup>
+                    <FieldLabel htmlFor="eb-site-robots-disallow">
+                      Blocked private paths
+                    </FieldLabel>
+                    <TextArea
+                      id="eb-site-robots-disallow"
+                      placeholder={"/studio\n/canvas\n/preview\n/api"}
+                      value={disallowText}
+                      onChange={(e) => setDisallowText(e.target.value)}
+                    />
+                    <FieldHint>One path per line.</FieldHint>
+                    {robotsDraftPaths.length > 0 && (
+                      <ChipRow>
+                        {robotsDraftPaths.map((path) => (
+                          <PathChip key={path}>{path}</PathChip>
+                        ))}
+                      </ChipRow>
+                    )}
+                  </FieldGroup>
+
+                  <FieldGroup>
+                    <FieldLabel htmlFor="eb-site-robots-custom">
+                      Custom rules
+                    </FieldLabel>
+                    <TextArea
+                      id="eb-site-robots-custom"
+                      placeholder={"User-agent: GPTBot\nDisallow: /private"}
+                      value={draft.seo.robotsTxt?.customRules ?? ""}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          seo: {
+                            ...prev.seo,
+                            robotsTxt: {
+                              ...prev.seo.robotsTxt,
+                              customRules: e.target.value || undefined,
+                            },
+                          },
+                        }))
+                      }
+                    />
+                  </FieldGroup>
+                </Section>
 
                 <FieldGroup>
-                  <FieldLabel htmlFor="eb-site-robots-custom">
-                    Custom rules
-                  </FieldLabel>
-                  <TextArea
-                    id="eb-site-robots-custom"
-                    placeholder={"User-agent: GPTBot\nDisallow: /private"}
-                    value={draft.seo.robotsTxt?.customRules ?? ""}
-                    onChange={(e) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        seo: {
-                          ...prev.seo,
-                          robotsTxt: {
-                            ...prev.seo.robotsTxt,
-                            customRules: e.target.value || undefined,
-                          },
-                        },
-                      }))
-                    }
-                  />
+                  <SectionTitle>
+                    Live Crawler Rules Preview (robots.txt)
+                  </SectionTitle>
+                  <CodePreview data-testid="robots-preview">
+                    {robotsPreview}
+                  </CodePreview>
                 </FieldGroup>
-              </Section>
-
-              <FieldGroup>
-                <SectionTitle>
-                  Live Crawler Rules Preview (robots.txt)
-                </SectionTitle>
-                <CodePreview data-testid="robots-preview">
-                  {robotsPreview}
-                </CodePreview>
-              </FieldGroup>
-            </>
-          )}
+              </>
+            )}
+          </ModalBodyContent>
         </ModalBody>
 
         <ModalFooter>

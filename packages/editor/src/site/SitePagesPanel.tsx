@@ -848,6 +848,7 @@ const PanelRoot = styled.div`
   width: 100%;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
   background: #ffffff;
   color: #18181b;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -1043,9 +1044,34 @@ const ClearSearchBtn = styled.button`
 `;
 
 const ScrollArea = styled.div`
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  min-height: 0;
   overflow-y: auto;
-  padding: 6px 6px 20px;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 6px 6px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d4d4d8;
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa;
+  }
+`;
+
+const ScrollContent = styled.div`
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1074,6 +1100,7 @@ const TreeRow = styled.div<{ $active?: boolean }>`
   align-items: center;
   gap: 3px;
   height: 28px;
+  flex-shrink: 0;
   padding: 0 4px 0 5px;
   border-radius: 5px;
   background: ${(p) => (p.$active ? "#f4f4f5" : "transparent")};
@@ -1228,6 +1255,7 @@ const SmallActionBtn = styled.button<{ $active?: boolean }>`
 const QuickMenu = styled.div`
   margin: 2px 0 6px 14px;
   padding: 4px;
+  flex-shrink: 0;
   border-radius: 7px;
   border: 1px solid #e4e4e7;
   background: #ffffff;
@@ -1306,6 +1334,7 @@ const ExistsTag = styled.span`
 const InlineCard = styled.form`
   margin: 4px 2px 8px;
   padding: 10px;
+  flex-shrink: 0;
   border-radius: 7px;
   border: 1px solid #e4e4e7;
   background: #fafafa;
@@ -1434,6 +1463,7 @@ const CardActions = styled.div`
 const DrawerCard = styled.div`
   margin: 2px 0 6px 14px;
   padding: 10px;
+  flex-shrink: 0;
   border-radius: 7px;
   border: 1px solid #e4e4e7;
   background: #fafafa;
@@ -2924,252 +2954,257 @@ export function SitePagesPanel({
       ) : null}
 
       <ScrollArea>
-        {panelError ? <ErrorText role="alert">{panelError}</ErrorText> : null}
+        <ScrollContent>
+          {panelError ? <ErrorText role="alert">{panelError}</ErrorText> : null}
 
-        {isNewFolderOpen ? (
-          <InlineCard
-            aria-label="New Folder Form"
-            onSubmit={(e) => void handleCreateFolderSubmit(e)}
-          >
-            <CardHeader>
-              <CardTitle>New Folder</CardTitle>
-              <IconBtn
-                type="button"
-                aria-label="Close new folder form"
-                onClick={() => setNewFolderOpen(false)}
-              >
-                <IconClose />
-              </IconBtn>
-            </CardHeader>
-            <FieldGroup>
-              <FieldLabel htmlFor="new-folder-name">Name</FieldLabel>
-              <TextInput
-                id="new-folder-name"
-                placeholder="services or [slug]"
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-                autoFocus
-              />
-            </FieldGroup>
-            <UrlPreview>
-              {formatAppPath(
-                combineFolderAndSlug(
-                  newFolderParent,
-                  newFolderName.trim().startsWith("[")
-                    ? newFolderName.trim()
-                    : slugifyTitle(newFolderName) || "services"
-                ),
-                "page"
-              )}
-            </UrlPreview>
-            {newFolderError ? (
-              <ErrorText role="alert">{newFolderError}</ErrorText>
-            ) : null}
-            <CardActions>
-              <SecondaryBtn
-                type="button"
-                onClick={() => setNewFolderOpen(false)}
-              >
-                Cancel
-              </SecondaryBtn>
-              <PrimaryBtn type="submit" disabled={isBusy}>
-                Create
-              </PrimaryBtn>
-            </CardActions>
-          </InlineCard>
-        ) : null}
-
-        {isNewPageOpen ? (
-          <InlineCard
-            aria-label="Add Page Form"
-            onSubmit={(e) => void handleCreatePageSubmit(e)}
-          >
-            <CardHeader>
-              <CardTitle>New Page</CardTitle>
-              <IconBtn
-                type="button"
-                aria-label="Close add page form"
-                onClick={() => setNewPageOpen(false)}
-              >
-                <IconClose />
-              </IconBtn>
-            </CardHeader>
-
-            {hasCollections ? (
-              <TypePills>
-                <TypePill
+          {isNewFolderOpen ? (
+            <InlineCard
+              aria-label="New Folder Form"
+              onSubmit={(e) => void handleCreateFolderSubmit(e)}
+            >
+              <CardHeader>
+                <CardTitle>New Folder</CardTitle>
+                <IconBtn
                   type="button"
-                  $active={newPageKind === "static"}
-                  onClick={() => {
-                    setNewPageKind("static");
-                    if (!newPageSlugTouched) {
-                      setNewPageSlug(slugifyTitle(newPageTitle));
-                    }
-                  }}
+                  aria-label="Close new folder form"
+                  onClick={() => setNewFolderOpen(false)}
                 >
-                  Static
-                </TypePill>
-                <TypePill
-                  type="button"
-                  $active={newPageKind === "dynamic"}
-                  onClick={() => {
-                    setNewPageKind("dynamic");
-                    if (!newPageSlugTouched) {
-                      setNewPageSlug("[slug]");
-                    }
-                  }}
-                >
-                  Dynamic
-                </TypePill>
-              </TypePills>
-            ) : null}
-
-            <FieldGroup>
-              <FieldLabel htmlFor="new-page-title">Title</FieldLabel>
-              <TextInput
-                id="new-page-title"
-                placeholder={
-                  newPageKind === "dynamic" ? "Post Detail" : "Contact Us"
-                }
-                value={newPageTitle}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setNewPageTitle(val);
-                  if (!newPageSlugTouched && newPageKind === "static") {
-                    setNewPageSlug(slugifyTitle(val));
-                  }
-                }}
-                autoFocus
-              />
-            </FieldGroup>
-
-            <FieldGroup>
-              <FieldLabel htmlFor="new-page-folder">Folder</FieldLabel>
-              <SelectInput
-                id="new-page-folder"
-                value={newPageFolder}
-                onChange={(e) => setNewPageFolder(e.target.value)}
-              >
-                {folderOptions.map((opt) => (
-                  <option key={opt.prefix} value={opt.prefix}>
-                    {opt.label}
-                  </option>
-                ))}
-              </SelectInput>
-            </FieldGroup>
-
-            {newPageKind === "dynamic" && hasCollections ? (
+                  <IconClose />
+                </IconBtn>
+              </CardHeader>
               <FieldGroup>
-                <FieldLabel htmlFor="new-page-collection">
-                  Collection
-                </FieldLabel>
-                <SelectInput
-                  id="new-page-collection"
-                  value={newPageCollectionId}
-                  onChange={(e) => setNewPageCollectionId(e.target.value)}
+                <FieldLabel htmlFor="new-folder-name">Name</FieldLabel>
+                <TextInput
+                  id="new-folder-name"
+                  placeholder="services or [slug]"
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  autoFocus
+                />
+              </FieldGroup>
+              <UrlPreview>
+                {formatAppPath(
+                  combineFolderAndSlug(
+                    newFolderParent,
+                    newFolderName.trim().startsWith("[")
+                      ? newFolderName.trim()
+                      : slugifyTitle(newFolderName) || "services"
+                  ),
+                  "page"
+                )}
+              </UrlPreview>
+              {newFolderError ? (
+                <ErrorText role="alert">{newFolderError}</ErrorText>
+              ) : null}
+              <CardActions>
+                <SecondaryBtn
+                  type="button"
+                  onClick={() => setNewFolderOpen(false)}
                 >
-                  {collectionList.map((col) => (
-                    <option key={col.id} value={col.id}>
-                      {col.label}
+                  Cancel
+                </SecondaryBtn>
+                <PrimaryBtn type="submit" disabled={isBusy}>
+                  Create
+                </PrimaryBtn>
+              </CardActions>
+            </InlineCard>
+          ) : null}
+
+          {isNewPageOpen ? (
+            <InlineCard
+              aria-label="Add Page Form"
+              onSubmit={(e) => void handleCreatePageSubmit(e)}
+            >
+              <CardHeader>
+                <CardTitle>New Page</CardTitle>
+                <IconBtn
+                  type="button"
+                  aria-label="Close add page form"
+                  onClick={() => setNewPageOpen(false)}
+                >
+                  <IconClose />
+                </IconBtn>
+              </CardHeader>
+
+              {hasCollections ? (
+                <TypePills>
+                  <TypePill
+                    type="button"
+                    $active={newPageKind === "static"}
+                    onClick={() => {
+                      setNewPageKind("static");
+                      if (!newPageSlugTouched) {
+                        setNewPageSlug(slugifyTitle(newPageTitle));
+                      }
+                    }}
+                  >
+                    Static
+                  </TypePill>
+                  <TypePill
+                    type="button"
+                    $active={newPageKind === "dynamic"}
+                    onClick={() => {
+                      setNewPageKind("dynamic");
+                      if (!newPageSlugTouched) {
+                        setNewPageSlug("[slug]");
+                      }
+                    }}
+                  >
+                    Dynamic
+                  </TypePill>
+                </TypePills>
+              ) : null}
+
+              <FieldGroup>
+                <FieldLabel htmlFor="new-page-title">Title</FieldLabel>
+                <TextInput
+                  id="new-page-title"
+                  placeholder={
+                    newPageKind === "dynamic" ? "Post Detail" : "Contact Us"
+                  }
+                  value={newPageTitle}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewPageTitle(val);
+                    if (!newPageSlugTouched && newPageKind === "static") {
+                      setNewPageSlug(slugifyTitle(val));
+                    }
+                  }}
+                  autoFocus
+                />
+              </FieldGroup>
+
+              <FieldGroup>
+                <FieldLabel htmlFor="new-page-folder">Folder</FieldLabel>
+                <SelectInput
+                  id="new-page-folder"
+                  value={newPageFolder}
+                  onChange={(e) => setNewPageFolder(e.target.value)}
+                >
+                  {folderOptions.map((opt) => (
+                    <option key={opt.prefix} value={opt.prefix}>
+                      {opt.label}
                     </option>
                   ))}
                 </SelectInput>
               </FieldGroup>
-            ) : null}
 
-            <FieldGroup>
-              <FieldLabel htmlFor="new-page-slug">Slug</FieldLabel>
-              <TextInput
-                id="new-page-slug"
-                placeholder={
-                  newPageKind === "dynamic" ? "[slug]" : "contact-us"
-                }
-                value={newPageSlug}
-                onChange={(e) => {
-                  setNewPageSlugTouched(true);
-                  setNewPageSlug(e.target.value);
-                }}
-              />
-            </FieldGroup>
+              {newPageKind === "dynamic" && hasCollections ? (
+                <FieldGroup>
+                  <FieldLabel htmlFor="new-page-collection">
+                    Collection
+                  </FieldLabel>
+                  <SelectInput
+                    id="new-page-collection"
+                    value={newPageCollectionId}
+                    onChange={(e) => setNewPageCollectionId(e.target.value)}
+                  >
+                    {collectionList.map((col) => (
+                      <option key={col.id} value={col.id}>
+                        {col.label}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </FieldGroup>
+              ) : null}
 
-            <UrlPreview data-testid="new-page-url-preview">
-              {newPageCombinedPreview}
-            </UrlPreview>
+              <FieldGroup>
+                <FieldLabel htmlFor="new-page-slug">Slug</FieldLabel>
+                <TextInput
+                  id="new-page-slug"
+                  placeholder={
+                    newPageKind === "dynamic" ? "[slug]" : "contact-us"
+                  }
+                  value={newPageSlug}
+                  onChange={(e) => {
+                    setNewPageSlugTouched(true);
+                    setNewPageSlug(e.target.value);
+                  }}
+                />
+              </FieldGroup>
 
-            <FieldGroup>
-              <FieldLabel htmlFor="new-page-layout">Layout</FieldLabel>
-              <SelectInput
-                id="new-page-layout"
-                value={newPageLayout}
-                onChange={(e) => setNewPageLayout(e.target.value)}
-              >
-                <option value={DEFAULT_LAYOUT_VALUE}>
-                  Inherit from folder
-                </option>
-                {layouts.map((layout) => (
-                  <option key={layout.id} value={layout.id}>
-                    {layout.name}
+              <UrlPreview data-testid="new-page-url-preview">
+                {newPageCombinedPreview}
+              </UrlPreview>
+
+              <FieldGroup>
+                <FieldLabel htmlFor="new-page-layout">Layout</FieldLabel>
+                <SelectInput
+                  id="new-page-layout"
+                  value={newPageLayout}
+                  onChange={(e) => setNewPageLayout(e.target.value)}
+                >
+                  <option value={DEFAULT_LAYOUT_VALUE}>
+                    Inherit from folder
                   </option>
-                ))}
-                <option value={NO_LAYOUT_VALUE}>None</option>
-              </SelectInput>
-            </FieldGroup>
+                  {layouts.map((layout) => (
+                    <option key={layout.id} value={layout.id}>
+                      {layout.name}
+                    </option>
+                  ))}
+                  <option value={NO_LAYOUT_VALUE}>None</option>
+                </SelectInput>
+              </FieldGroup>
 
-            {newPageError ? (
-              <ErrorText role="alert">{newPageError}</ErrorText>
-            ) : null}
+              {newPageError ? (
+                <ErrorText role="alert">{newPageError}</ErrorText>
+              ) : null}
 
-            <CardActions>
-              <SecondaryBtn type="button" onClick={() => setNewPageOpen(false)}>
-                Cancel
-              </SecondaryBtn>
-              <PrimaryBtn type="submit" disabled={isBusy}>
-                Create
-              </PrimaryBtn>
-            </CardActions>
-          </InlineCard>
-        ) : null}
+              <CardActions>
+                <SecondaryBtn
+                  type="button"
+                  onClick={() => setNewPageOpen(false)}
+                >
+                  Cancel
+                </SecondaryBtn>
+                <PrimaryBtn type="submit" disabled={isBusy}>
+                  Create
+                </PrimaryBtn>
+              </CardActions>
+            </InlineCard>
+          ) : null}
 
-        {filteredRoot ? (
-          renderFolder(filteredRoot, true)
-        ) : (
-          <EmptyNote>No matching routes</EmptyNote>
-        )}
+          {filteredRoot ? (
+            renderFolder(filteredRoot, true)
+          ) : (
+            <EmptyNote>No matching routes</EmptyNote>
+          )}
 
-        {filteredUnscopedLayouts.length > 0 ? (
-          <div
-            data-testid="folder-node-_layouts"
-            role="region"
-            aria-label="_layouts"
-          >
-            <TreeRow>
-              <FolderBtn
-                type="button"
-                aria-expanded={isUnscopedOpen || Boolean(normalizedQuery)}
-                onClick={() => setUnscopedOpen((v) => !v)}
-              >
-                <ChevronWrap>
-                  <IconChevron
-                    $open={isUnscopedOpen || Boolean(normalizedQuery)}
-                  />
-                </ChevronWrap>
-                <FolderIconWrap>
-                  <IconFolder
-                    open={isUnscopedOpen || Boolean(normalizedQuery)}
-                  />
-                </FolderIconWrap>
-                <FolderNameText>_layouts</FolderNameText>
-              </FolderBtn>
-            </TreeRow>
-            {isUnscopedOpen || Boolean(normalizedQuery) ? (
-              <TreeChildren>
-                {filteredUnscopedLayouts.map((layout) =>
-                  renderLayoutRow(layout, null)
-                )}
-              </TreeChildren>
-            ) : null}
-          </div>
-        ) : null}
+          {filteredUnscopedLayouts.length > 0 ? (
+            <div
+              data-testid="folder-node-_layouts"
+              role="region"
+              aria-label="_layouts"
+            >
+              <TreeRow>
+                <FolderBtn
+                  type="button"
+                  aria-expanded={isUnscopedOpen || Boolean(normalizedQuery)}
+                  onClick={() => setUnscopedOpen((v) => !v)}
+                >
+                  <ChevronWrap>
+                    <IconChevron
+                      $open={isUnscopedOpen || Boolean(normalizedQuery)}
+                    />
+                  </ChevronWrap>
+                  <FolderIconWrap>
+                    <IconFolder
+                      open={isUnscopedOpen || Boolean(normalizedQuery)}
+                    />
+                  </FolderIconWrap>
+                  <FolderNameText>_layouts</FolderNameText>
+                </FolderBtn>
+              </TreeRow>
+              {isUnscopedOpen || Boolean(normalizedQuery) ? (
+                <TreeChildren>
+                  {filteredUnscopedLayouts.map((layout) =>
+                    renderLayoutRow(layout, null)
+                  )}
+                </TreeChildren>
+              ) : null}
+            </div>
+          ) : null}
+        </ScrollContent>
       </ScrollArea>
     </PanelRoot>
   );

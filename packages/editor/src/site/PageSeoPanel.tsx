@@ -1092,20 +1092,45 @@ const CountPill = styled.span<{ $tone: "error" | "warn" }>`
 `;
 
 const Body = styled.div`
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   padding: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #d4d4d8;
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa;
+  }
+`;
+
+const BodyContent = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-bottom: 24px;
 `;
 
 const Card = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex-shrink: 0;
   padding: 12px;
   border: 1px solid #e4e4e7;
   border-radius: 8px;
@@ -1116,6 +1141,7 @@ const WhiteCard = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex-shrink: 0;
   padding: 12px;
   border: 1px solid #e4e4e7;
   border-radius: 8px;
@@ -1239,6 +1265,7 @@ const FieldGroup = styled.div`
   display: flex;
   flex-direction: column;
   gap: 5px;
+  flex-shrink: 0;
 `;
 
 const LabelRow = styled.div`
@@ -1391,6 +1418,7 @@ const SocialCard = styled.div`
   border: 1px solid #e4e4e7;
   border-radius: 8px;
   overflow: hidden;
+  flex-shrink: 0;
   background: #ffffff;
 `;
 
@@ -1569,10 +1597,10 @@ const Accordion = styled.div`
   border: 1px solid #e4e4e7;
   border-radius: 8px;
   background: #ffffff;
-  overflow: hidden;
+  flex-shrink: 0;
 `;
 
-const AccordionTrigger = styled.button`
+const AccordionTrigger = styled.button<{ $open?: boolean }>`
   width: 100%;
   display: flex;
   align-items: center;
@@ -1580,6 +1608,7 @@ const AccordionTrigger = styled.button`
   gap: 8px;
   padding: 10px 12px;
   border: none;
+  border-radius: ${({ $open }) => ($open ? "7px 7px 0 0" : "7px")};
   background: #fafafa;
   color: #18181b;
   font-size: 12px;
@@ -1595,6 +1624,7 @@ const AccordionTrigger = styled.button`
 const AccordionBody = styled.div`
   padding: 12px;
   border-top: 1px solid #e4e4e7;
+  border-radius: 0 0 7px 7px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1663,6 +1693,7 @@ const IssueList = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex-shrink: 0;
 `;
 
 const FixCard = styled.div<{ $isError: boolean }>`
@@ -1729,6 +1760,7 @@ const AllClearCard = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
   padding: 12px;
   border-radius: 8px;
   border: 1px solid #e4e4e7;
@@ -2120,815 +2152,836 @@ export const PageSeoPanel: React.FC<PageSeoPanelProps> = ({
       </TabBar>
 
       <Body>
-        {activeTab === "preview" && (
-          <>
-            {/* Live Google Search Preview */}
-            <Card>
-              <SectionHeader>
-                <CardTitle>How your page looks on Google</CardTitle>
-                <SegmentedControl
-                  role="group"
-                  aria-label="Google preview device"
-                >
-                  <SegmentButton
-                    type="button"
-                    $active={serpDevice === "desktop"}
-                    onClick={() => setSerpDevice("desktop")}
-                  >
-                    Desktop
-                  </SegmentButton>
-                  <SegmentButton
-                    type="button"
-                    $active={serpDevice === "mobile"}
-                    onClick={() => setSerpDevice("mobile")}
-                  >
-                    Phone
-                  </SegmentButton>
-                </SegmentedControl>
-              </SectionHeader>
-
-              <SerpCard $device={serpDevice} data-testid="serp-preview">
-                <SerpSiteRow>
-                  <SerpFavicon>
-                    {resolvedSeo.faviconUrl ? (
-                      <img src={resolvedSeo.faviconUrl} alt="" />
-                    ) : (
-                      <GlobeIcon />
-                    )}
-                  </SerpFavicon>
-                  <SerpSiteInfo>
-                    <SerpSiteName>
-                      {resolvedSeo.openGraph.siteName ||
-                        siteSettings.siteName ||
-                        "Your Site"}
-                    </SerpSiteName>
-                    <SerpBreadcrumb>
-                      {breadcrumb.host}
-                      {breadcrumb.trail ? ` › ${breadcrumb.trail}` : ""}
-                    </SerpBreadcrumb>
-                  </SerpSiteInfo>
-                </SerpSiteRow>
-                <SerpTitle>
-                  {truncateText(
-                    resolvedSeo.title || page.title || "Untitled Page",
-                    serpLimitTitle
-                  )}
-                </SerpTitle>
-                <SerpDescription>
-                  {resolvedSeo.description
-                    ? truncateText(resolvedSeo.description, serpLimitDesc)
-                    : "Add a short summary below so people know what they'll find on this page."}
-                </SerpDescription>
-              </SerpCard>
-            </Card>
-
-            {/* Dynamic Variable Chips */}
-            {page.kind === "dynamic" && (
+        <BodyContent>
+          {activeTab === "preview" && (
+            <>
+              {/* Live Google Search Preview */}
               <Card>
                 <SectionHeader>
-                  <CardTitle>Insert Dynamic Details</CardTitle>
+                  <CardTitle>How your page looks on Google</CardTitle>
                   <SegmentedControl
                     role="group"
-                    aria-label="Insert dynamic detail into"
+                    aria-label="Google preview device"
                   >
                     <SegmentButton
                       type="button"
-                      $active={dynamicTarget === "title"}
-                      onClick={() => setDynamicTarget("title")}
+                      $active={serpDevice === "desktop"}
+                      onClick={() => setSerpDevice("desktop")}
                     >
-                      Title
+                      Desktop
                     </SegmentButton>
                     <SegmentButton
                       type="button"
-                      $active={dynamicTarget === "description"}
-                      onClick={() => setDynamicTarget("description")}
+                      $active={serpDevice === "mobile"}
+                      onClick={() => setSerpDevice("mobile")}
                     >
-                      Summary
+                      Phone
                     </SegmentButton>
                   </SegmentedControl>
                 </SectionHeader>
-                <ChipRow>
-                  {dynamicChips.map((chip) => (
-                    <VariableChip
-                      key={chip.token}
-                      type="button"
-                      onClick={() => handleInsertDynamicToken(chip.token)}
-                    >
-                      {chip.label}
-                    </VariableChip>
-                  ))}
-                </ChipRow>
+
+                <SerpCard $device={serpDevice} data-testid="serp-preview">
+                  <SerpSiteRow>
+                    <SerpFavicon>
+                      {resolvedSeo.faviconUrl ? (
+                        <img src={resolvedSeo.faviconUrl} alt="" />
+                      ) : (
+                        <GlobeIcon />
+                      )}
+                    </SerpFavicon>
+                    <SerpSiteInfo>
+                      <SerpSiteName>
+                        {resolvedSeo.openGraph.siteName ||
+                          siteSettings.siteName ||
+                          "Your Site"}
+                      </SerpSiteName>
+                      <SerpBreadcrumb>
+                        {breadcrumb.host}
+                        {breadcrumb.trail ? ` › ${breadcrumb.trail}` : ""}
+                      </SerpBreadcrumb>
+                    </SerpSiteInfo>
+                  </SerpSiteRow>
+                  <SerpTitle>
+                    {truncateText(
+                      resolvedSeo.title || page.title || "Untitled Page",
+                      serpLimitTitle
+                    )}
+                  </SerpTitle>
+                  <SerpDescription>
+                    {resolvedSeo.description
+                      ? truncateText(resolvedSeo.description, serpLimitDesc)
+                      : "Add a short summary below so people know what they'll find on this page."}
+                  </SerpDescription>
+                </SerpCard>
               </Card>
-            )}
 
-            {/* Page Title & Short Summary */}
-            <WhiteCard>
-              <FieldGroup>
-                <LabelRow>
-                  <FieldLabel htmlFor="eb-seo-meta-title">
-                    Page Title
-                  </FieldLabel>
-                  <CharCounter $tone={titleFeedback.tone}>
-                    {titleValue.length}/60
-                  </CharCounter>
-                </LabelRow>
-                <FieldHelper>
-                  The blue headline people click on Google
-                </FieldHelper>
-                <TextInput
-                  ref={titleInputRef}
-                  id="eb-seo-meta-title"
-                  type="text"
-                  value={titleValue}
-                  placeholder={page.title || "e.g., Cozy Bakery in Austin"}
-                  onFocus={() => setDynamicTarget("title")}
-                  onChange={(e) =>
-                    applySeoUpdate((current) => ({
-                      ...current,
-                      title: e.target.value,
-                    }))
-                  }
-                />
-                <LengthBarTrack aria-hidden="true">
-                  <LengthBarFill
-                    $percent={titleFeedback.percent}
-                    $tone={titleFeedback.tone}
+              {/* Dynamic Variable Chips */}
+              {page.kind === "dynamic" && (
+                <Card>
+                  <SectionHeader>
+                    <CardTitle>Insert Dynamic Details</CardTitle>
+                    <SegmentedControl
+                      role="group"
+                      aria-label="Insert dynamic detail into"
+                    >
+                      <SegmentButton
+                        type="button"
+                        $active={dynamicTarget === "title"}
+                        onClick={() => setDynamicTarget("title")}
+                      >
+                        Title
+                      </SegmentButton>
+                      <SegmentButton
+                        type="button"
+                        $active={dynamicTarget === "description"}
+                        onClick={() => setDynamicTarget("description")}
+                      >
+                        Summary
+                      </SegmentButton>
+                    </SegmentedControl>
+                  </SectionHeader>
+                  <ChipRow>
+                    {dynamicChips.map((chip) => (
+                      <VariableChip
+                        key={chip.token}
+                        type="button"
+                        onClick={() => handleInsertDynamicToken(chip.token)}
+                      >
+                        {chip.label}
+                      </VariableChip>
+                    ))}
+                  </ChipRow>
+                </Card>
+              )}
+
+              {/* Page Title & Short Summary */}
+              <WhiteCard>
+                <FieldGroup>
+                  <LabelRow>
+                    <FieldLabel htmlFor="eb-seo-meta-title">
+                      Page Title
+                    </FieldLabel>
+                    <CharCounter $tone={titleFeedback.tone}>
+                      {titleValue.length}/60
+                    </CharCounter>
+                  </LabelRow>
+                  <FieldHelper>
+                    The blue headline people click on Google
+                  </FieldHelper>
+                  <TextInput
+                    ref={titleInputRef}
+                    id="eb-seo-meta-title"
+                    type="text"
+                    value={titleValue}
+                    placeholder={page.title || "e.g., Cozy Bakery in Austin"}
+                    onFocus={() => setDynamicTarget("title")}
+                    onChange={(e) =>
+                      applySeoUpdate((current) => ({
+                        ...current,
+                        title: e.target.value,
+                      }))
+                    }
                   />
-                </LengthBarTrack>
-                <LengthMessage $tone={titleFeedback.tone}>
-                  {titleFeedback.message}
-                </LengthMessage>
-              </FieldGroup>
+                  <LengthBarTrack aria-hidden="true">
+                    <LengthBarFill
+                      $percent={titleFeedback.percent}
+                      $tone={titleFeedback.tone}
+                    />
+                  </LengthBarTrack>
+                  <LengthMessage $tone={titleFeedback.tone}>
+                    {titleFeedback.message}
+                  </LengthMessage>
+                </FieldGroup>
 
-              <FieldGroup>
-                <LabelRow>
-                  <FieldLabel htmlFor="eb-seo-meta-description">
-                    Short Summary
-                  </FieldLabel>
-                  <CharCounter $tone={summaryFeedback.tone}>
-                    {descriptionValue.length}/160
-                  </CharCounter>
-                </LabelRow>
-                <FieldHelper>
-                  1–2 sentences shown below your link on Google
-                </FieldHelper>
-                <TextArea
-                  ref={summaryInputRef}
-                  id="eb-seo-meta-description"
-                  value={descriptionValue}
-                  placeholder="Write 1–2 welcoming sentences about this page..."
-                  onFocus={() => setDynamicTarget("description")}
-                  onChange={(e) =>
-                    applySeoUpdate((current) => ({
-                      ...current,
-                      description: e.target.value,
-                    }))
-                  }
-                />
-                <LengthBarTrack aria-hidden="true">
-                  <LengthBarFill
-                    $percent={summaryFeedback.percent}
-                    $tone={summaryFeedback.tone}
+                <FieldGroup>
+                  <LabelRow>
+                    <FieldLabel htmlFor="eb-seo-meta-description">
+                      Short Summary
+                    </FieldLabel>
+                    <CharCounter $tone={summaryFeedback.tone}>
+                      {descriptionValue.length}/160
+                    </CharCounter>
+                  </LabelRow>
+                  <FieldHelper>
+                    1–2 sentences shown below your link on Google
+                  </FieldHelper>
+                  <TextArea
+                    ref={summaryInputRef}
+                    id="eb-seo-meta-description"
+                    value={descriptionValue}
+                    placeholder="Write 1–2 welcoming sentences about this page..."
+                    onFocus={() => setDynamicTarget("description")}
+                    onChange={(e) =>
+                      applySeoUpdate((current) => ({
+                        ...current,
+                        description: e.target.value,
+                      }))
+                    }
                   />
-                </LengthBarTrack>
-                <LengthMessage $tone={summaryFeedback.tone}>
-                  {summaryFeedback.message}
-                </LengthMessage>
-              </FieldGroup>
-            </WhiteCard>
-
-            {/* Social Share Preview Card */}
-            <Card>
-              <CardTitle>When shared on WhatsApp, LinkedIn, or X</CardTitle>
-              <SocialCard data-testid="og-preview">
-                <SocialImageBox>
-                  {resolvedSeo.openGraph.image ? (
-                    <img
-                      src={resolvedSeo.openGraph.image}
-                      alt={resolvedSeo.openGraph.imageAlt || ""}
+                  <LengthBarTrack aria-hidden="true">
+                    <LengthBarFill
+                      $percent={summaryFeedback.percent}
+                      $tone={summaryFeedback.tone}
                     />
-                  ) : (
-                    <>
-                      <ImagePlaceholderIcon />
-                      <span>Add an image link below for a richer preview</span>
-                    </>
-                  )}
-                </SocialImageBox>
-                <SocialCardBody>
-                  <SocialDomain>{socialDomain}</SocialDomain>
-                  <SocialTitle>
-                    {resolvedSeo.openGraph.title ||
-                      resolvedSeo.title ||
-                      page.title ||
-                      "Untitled Page"}
-                  </SocialTitle>
-                  <SocialDescription>
-                    {resolvedSeo.openGraph.description ||
-                      resolvedSeo.description ||
-                      "Your page summary will appear here when shared."}
-                  </SocialDescription>
-                </SocialCardBody>
-              </SocialCard>
+                  </LengthBarTrack>
+                  <LengthMessage $tone={summaryFeedback.tone}>
+                    {summaryFeedback.message}
+                  </LengthMessage>
+                </FieldGroup>
+              </WhiteCard>
 
-              <FieldGroup>
-                <FieldLabel htmlFor="eb-seo-og-image">
-                  Share Image Link
-                </FieldLabel>
-                <TextInput
-                  ref={ogImageInputRef}
-                  id="eb-seo-og-image"
-                  type="url"
-                  value={seoDraft.openGraph?.image ?? ""}
-                  placeholder="https://example.com/share-image.jpg"
-                  onChange={(e) =>
-                    applySeoUpdate((current) => ({
-                      ...current,
-                      openGraph: {
-                        ...current.openGraph,
-                        image: e.target.value || undefined,
-                      },
-                    }))
-                  }
-                />
-              </FieldGroup>
+              {/* Social Share Preview Card */}
+              <Card>
+                <CardTitle>When shared on WhatsApp, LinkedIn, or X</CardTitle>
+                <SocialCard data-testid="og-preview">
+                  <SocialImageBox>
+                    {resolvedSeo.openGraph.image ? (
+                      <img
+                        src={resolvedSeo.openGraph.image}
+                        alt={resolvedSeo.openGraph.imageAlt || ""}
+                      />
+                    ) : (
+                      <>
+                        <ImagePlaceholderIcon />
+                        <span>
+                          Add an image link below for a richer preview
+                        </span>
+                      </>
+                    )}
+                  </SocialImageBox>
+                  <SocialCardBody>
+                    <SocialDomain>{socialDomain}</SocialDomain>
+                    <SocialTitle>
+                      {resolvedSeo.openGraph.title ||
+                        resolvedSeo.title ||
+                        page.title ||
+                        "Untitled Page"}
+                    </SocialTitle>
+                    <SocialDescription>
+                      {resolvedSeo.openGraph.description ||
+                        resolvedSeo.description ||
+                        "Your page summary will appear here when shared."}
+                    </SocialDescription>
+                  </SocialCardBody>
+                </SocialCard>
 
-              <SubtleToggle
-                type="button"
-                aria-expanded={socialExpanded}
-                onClick={() => setSocialExpanded((prev) => !prev)}
-              >
-                <span>Customize social title &amp; text</span>
-                <ChevronIcon open={socialExpanded} />
-              </SubtleToggle>
+                <FieldGroup>
+                  <FieldLabel htmlFor="eb-seo-og-image">
+                    Share Image Link
+                  </FieldLabel>
+                  <TextInput
+                    ref={ogImageInputRef}
+                    id="eb-seo-og-image"
+                    type="url"
+                    value={seoDraft.openGraph?.image ?? ""}
+                    placeholder="https://example.com/share-image.jpg"
+                    onChange={(e) =>
+                      applySeoUpdate((current) => ({
+                        ...current,
+                        openGraph: {
+                          ...current.openGraph,
+                          image: e.target.value || undefined,
+                        },
+                      }))
+                    }
+                  />
+                </FieldGroup>
 
-              {socialExpanded && (
-                <>
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-seo-og-title">
-                      Social Share Title
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-seo-og-title"
-                      type="text"
-                      value={seoDraft.openGraph?.title ?? ""}
-                      placeholder={resolvedSeo.title || "Uses your Page Title"}
-                      onChange={(e) =>
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          openGraph: {
-                            ...current.openGraph,
-                            title: e.target.value || undefined,
-                          },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
+                <SubtleToggle
+                  type="button"
+                  aria-expanded={socialExpanded}
+                  onClick={() => setSocialExpanded((prev) => !prev)}
+                >
+                  <span>Customize social title &amp; text</span>
+                  <ChevronIcon open={socialExpanded} />
+                </SubtleToggle>
 
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-seo-og-description">
-                      Social Share Summary
-                    </FieldLabel>
-                    <TextArea
-                      id="eb-seo-og-description"
-                      value={seoDraft.openGraph?.description ?? ""}
-                      placeholder={
-                        resolvedSeo.description || "Uses your Short Summary"
-                      }
-                      onChange={(e) =>
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          openGraph: {
-                            ...current.openGraph,
-                            description: e.target.value || undefined,
-                          },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-seo-og-image-alt">
-                      Image Description (Alt Text)
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-seo-og-image-alt"
-                      type="text"
-                      value={seoDraft.openGraph?.imageAlt ?? ""}
-                      placeholder="Briefly describe what's in the image"
-                      onChange={(e) =>
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          openGraph: {
-                            ...current.openGraph,
-                            imageAlt: e.target.value || undefined,
-                          },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-
-                  <TwoColumnGrid>
+                {socialExpanded && (
+                  <>
                     <FieldGroup>
-                      <FieldLabel htmlFor="eb-seo-og-type">
-                        Content Type
+                      <FieldLabel htmlFor="eb-seo-og-title">
+                        Social Share Title
                       </FieldLabel>
-                      <SelectInput
-                        id="eb-seo-og-type"
-                        value={seoDraft.openGraph?.type ?? "website"}
+                      <TextInput
+                        id="eb-seo-og-title"
+                        type="text"
+                        value={seoDraft.openGraph?.title ?? ""}
+                        placeholder={
+                          resolvedSeo.title || "Uses your Page Title"
+                        }
                         onChange={(e) =>
                           applySeoUpdate((current) => ({
                             ...current,
                             openGraph: {
                               ...current.openGraph,
-                              type: e.target.value as (typeof OG_TYPES)[number],
+                              title: e.target.value || undefined,
+                            },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-seo-og-description">
+                        Social Share Summary
+                      </FieldLabel>
+                      <TextArea
+                        id="eb-seo-og-description"
+                        value={seoDraft.openGraph?.description ?? ""}
+                        placeholder={
+                          resolvedSeo.description || "Uses your Short Summary"
+                        }
+                        onChange={(e) =>
+                          applySeoUpdate((current) => ({
+                            ...current,
+                            openGraph: {
+                              ...current.openGraph,
+                              description: e.target.value || undefined,
+                            },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-seo-og-image-alt">
+                        Image Description (Alt Text)
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-seo-og-image-alt"
+                        type="text"
+                        value={seoDraft.openGraph?.imageAlt ?? ""}
+                        placeholder="Briefly describe what's in the image"
+                        onChange={(e) =>
+                          applySeoUpdate((current) => ({
+                            ...current,
+                            openGraph: {
+                              ...current.openGraph,
+                              imageAlt: e.target.value || undefined,
+                            },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+
+                    <TwoColumnGrid>
+                      <FieldGroup>
+                        <FieldLabel htmlFor="eb-seo-og-type">
+                          Content Type
+                        </FieldLabel>
+                        <SelectInput
+                          id="eb-seo-og-type"
+                          value={seoDraft.openGraph?.type ?? "website"}
+                          onChange={(e) =>
+                            applySeoUpdate((current) => ({
+                              ...current,
+                              openGraph: {
+                                ...current.openGraph,
+                                type: e.target
+                                  .value as (typeof OG_TYPES)[number],
+                              },
+                            }))
+                          }
+                        >
+                          {OG_TYPES.map((type) => (
+                            <option key={type} value={type}>
+                              {type}
+                            </option>
+                          ))}
+                        </SelectInput>
+                      </FieldGroup>
+
+                      <FieldGroup>
+                        <FieldLabel htmlFor="eb-seo-twitter-card">
+                          X / Twitter Card
+                        </FieldLabel>
+                        <SelectInput
+                          id="eb-seo-twitter-card"
+                          value={
+                            seoDraft.twitter?.card ?? "summary_large_image"
+                          }
+                          onChange={(e) =>
+                            applySeoUpdate((current) => ({
+                              ...current,
+                              twitter: {
+                                ...current.twitter,
+                                card: e.target
+                                  .value as (typeof TWITTER_CARDS)[number],
+                              },
+                            }))
+                          }
+                        >
+                          <option value="summary_large_image">
+                            Large Image
+                          </option>
+                          <option value="summary">Small Thumbnail</option>
+                        </SelectInput>
+                      </FieldGroup>
+                    </TwoColumnGrid>
+
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-seo-twitter-creator">
+                        Author X / Twitter Handle
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-seo-twitter-creator"
+                        type="text"
+                        value={seoDraft.twitter?.creator ?? ""}
+                        placeholder="@yourhandle"
+                        onChange={(e) =>
+                          applySeoUpdate((current) => ({
+                            ...current,
+                            twitter: {
+                              ...current.twitter,
+                              creator: e.target.value || undefined,
+                            },
+                          }))
+                        }
+                      />
+                    </FieldGroup>
+                  </>
+                )}
+              </Card>
+
+              {/* Search Visibility Card */}
+              <WhiteCard>
+                <CardTitle>Search Visibility</CardTitle>
+                {isSystemOrErrorPage ? (
+                  <CalmInfoBox>
+                    <InfoIcon />
+                    <span>
+                      Error pages are automatically hidden from Google so
+                      visitors find your real pages.
+                    </span>
+                  </CalmInfoBox>
+                ) : (
+                  <>
+                    <SwitchRow htmlFor="eb-seo-visibility-switch">
+                      <SwitchText>
+                        <SwitchTitle>
+                          Show this page in Google search
+                        </SwitchTitle>
+                        <SwitchDesc>
+                          {isIndexed
+                            ? "Search engines can list and share this page."
+                            : "Hidden from Google and other search engines."}
+                        </SwitchDesc>
+                      </SwitchText>
+                      <HiddenSwitchInput
+                        ref={visibilityInputRef}
+                        id="eb-seo-visibility-switch"
+                        type="checkbox"
+                        role="switch"
+                        checked={isIndexed}
+                        onChange={(e) =>
+                          applySeoUpdate((current) => ({
+                            ...current,
+                            robots: {
+                              ...current.robots,
+                              index: e.target.checked,
+                            },
+                          }))
+                        }
+                      />
+                      <SwitchTrack $checked={isIndexed} aria-hidden="true">
+                        <SwitchThumb $checked={isIndexed} />
+                      </SwitchTrack>
+                    </SwitchRow>
+
+                    {showNoIndexWarning && (
+                      <WarningNote role="alert">
+                        <AlertIcon />
+                        <span>
+                          This page is published, but currently hidden from
+                          Google. Turn the switch back on when you want people
+                          to find it.
+                        </span>
+                      </WarningNote>
+                    )}
+                  </>
+                )}
+              </WhiteCard>
+
+              {/* Collapsed Advanced Settings Accordion */}
+              <Accordion>
+                <AccordionTrigger
+                  type="button"
+                  $open={advancedExpanded}
+                  aria-expanded={advancedExpanded}
+                  onClick={() => setAdvancedExpanded((prev) => !prev)}
+                >
+                  <span>Advanced Settings (Optional)</span>
+                  <ChevronIcon open={advancedExpanded} />
+                </AccordionTrigger>
+
+                {advancedExpanded && (
+                  <AccordionBody>
+                    {page.kind !== "system" && (
+                      <FieldGroup>
+                        <FieldLabel htmlFor="eb-seo-slug">
+                          Web Address (Slug)
+                        </FieldLabel>
+                        <TextInput
+                          ref={slugInputRef}
+                          id="eb-seo-slug"
+                          type="text"
+                          value={slugDraft}
+                          placeholder="about-us"
+                          onChange={(e) => {
+                            setSlugDraft(e.target.value);
+                            if (slugError) setSlugError(null);
+                          }}
+                          onBlur={handleSlugBlur}
+                        />
+                        <FieldHelper>
+                          Short lowercase words separated by dashes (for
+                          example: about-us).
+                        </FieldHelper>
+                        {slugError && <FieldError>{slugError}</FieldError>}
+                      </FieldGroup>
+                    )}
+
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-seo-canonical">
+                        Canonical URL
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-seo-canonical"
+                        type="url"
+                        value={seoDraft.canonicalUrl ?? ""}
+                        placeholder={resolvedSeo.canonicalUrl}
+                        onChange={(e) =>
+                          applySeoUpdate((current) => ({
+                            ...current,
+                            canonicalUrl: e.target.value || undefined,
+                          }))
+                        }
+                      />
+                      <FieldHelper>
+                        Leave blank unless a duplicate copy of this page lives
+                        at another URL.
+                      </FieldHelper>
+                    </FieldGroup>
+
+                    <CheckboxRow>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(seoDraft.disableTitleTemplate)}
+                        onChange={(e) =>
+                          applySeoUpdate((current) => ({
+                            ...current,
+                            disableTitleTemplate: e.target.checked,
+                          }))
+                        }
+                      />
+                      <span>Disable site-name suffix on this page</span>
+                    </CheckboxRow>
+
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-seo-keywords">
+                        Keywords
+                      </FieldLabel>
+                      <TextInput
+                        id="eb-seo-keywords"
+                        type="text"
+                        value={keywordsDraft}
+                        placeholder="bakery, sourdough, austin"
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setKeywordsDraft(raw);
+                          const keywords = raw
+                            .split(",")
+                            .map((k) => k.trim())
+                            .filter(Boolean);
+                          applySeoUpdate((current) => ({
+                            ...current,
+                            keywords,
+                          }));
+                        }}
+                      />
+                      <FieldHelper>Separate keywords with commas.</FieldHelper>
+                    </FieldGroup>
+
+                    <FieldGroup>
+                      <FieldLabel>Extra Crawler Options</FieldLabel>
+                      <CheckboxRow>
+                        <input
+                          type="checkbox"
+                          checked={seoDraft.robots?.follow !== false}
+                          onChange={(e) =>
+                            applySeoUpdate((current) => ({
+                              ...current,
+                              robots: {
+                                ...current.robots,
+                                follow: e.target.checked,
+                              },
+                            }))
+                          }
+                        />
+                        <span>Allow crawlers to follow links on this page</span>
+                      </CheckboxRow>
+                      <CheckboxRow>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(seoDraft.robots?.noarchive)}
+                          onChange={(e) =>
+                            applySeoUpdate((current) => ({
+                              ...current,
+                              robots: {
+                                ...current.robots,
+                                noarchive: e.target.checked,
+                              },
+                            }))
+                          }
+                        />
+                        <span>Hide cached copy (noarchive)</span>
+                      </CheckboxRow>
+                      <CheckboxRow>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(seoDraft.robots?.nosnippet)}
+                          onChange={(e) =>
+                            applySeoUpdate((current) => ({
+                              ...current,
+                              robots: {
+                                ...current.robots,
+                                nosnippet: e.target.checked,
+                              },
+                            }))
+                          }
+                        />
+                        <span>Hide text preview snippet (nosnippet)</span>
+                      </CheckboxRow>
+                    </FieldGroup>
+
+                    <FieldGroup>
+                      <FieldLabel>Sitemap Controls</FieldLabel>
+                      <CheckboxRow>
+                        <input
+                          type="checkbox"
+                          checked={seoDraft.sitemap?.include !== false}
+                          onChange={(e) =>
+                            applySeoUpdate((current) => ({
+                              ...current,
+                              sitemap: {
+                                ...current.sitemap,
+                                include: e.target.checked,
+                              },
+                            }))
+                          }
+                        />
+                        <span>Include in sitemap</span>
+                      </CheckboxRow>
+                      <TwoColumnGrid>
+                        <FieldGroup>
+                          <FieldLabel htmlFor="eb-seo-sitemap-priority">
+                            Priority
+                          </FieldLabel>
+                          <TextInput
+                            id="eb-seo-sitemap-priority"
+                            type="number"
+                            min="0"
+                            max="1"
+                            step="0.1"
+                            placeholder="0.5"
+                            value={
+                              seoDraft.sitemap?.priority !== undefined
+                                ? String(seoDraft.sitemap.priority)
+                                : ""
+                            }
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (raw === "") {
+                                applySeoUpdate((current) => ({
+                                  ...current,
+                                  sitemap: {
+                                    ...current.sitemap,
+                                    priority: undefined,
+                                  },
+                                }));
+                                return;
+                              }
+                              const num = Number(raw);
+                              if (!Number.isNaN(num)) {
+                                const clamped = Math.min(1, Math.max(0, num));
+                                applySeoUpdate((current) => ({
+                                  ...current,
+                                  sitemap: {
+                                    ...current.sitemap,
+                                    priority: clamped,
+                                  },
+                                }));
+                              }
+                            }}
+                          />
+                        </FieldGroup>
+
+                        <FieldGroup>
+                          <FieldLabel htmlFor="eb-seo-sitemap-changefreq">
+                            Update Frequency
+                          </FieldLabel>
+                          <SelectInput
+                            id="eb-seo-sitemap-changefreq"
+                            value={seoDraft.sitemap?.changefreq ?? ""}
+                            onChange={(e) =>
+                              applySeoUpdate((current) => ({
+                                ...current,
+                                sitemap: {
+                                  ...current.sitemap,
+                                  changefreq: e.target.value
+                                    ? (e.target.value as NonNullable<
+                                        PageSitemapConfig["changefreq"]
+                                      >)
+                                    : undefined,
+                                },
+                              }))
+                            }
+                          >
+                            <option value="">Automatic</option>
+                            {CHANGE_FREQS.map((freq) => (
+                              <option key={freq} value={freq}>
+                                {freq}
+                              </option>
+                            ))}
+                          </SelectInput>
+                        </FieldGroup>
+                      </TwoColumnGrid>
+                    </FieldGroup>
+
+                    <FieldGroup>
+                      <FieldLabel htmlFor="eb-seo-schema-preset">
+                        Rich Result Type
+                      </FieldLabel>
+                      <SelectInput
+                        id="eb-seo-schema-preset"
+                        value={seoDraft.structuredData?.preset ?? "WebPage"}
+                        onChange={(e) =>
+                          applySeoUpdate((current) => ({
+                            ...current,
+                            structuredData: {
+                              ...current.structuredData,
+                              preset: e.target.value as NonNullable<
+                                PageStructuredDataConfig["preset"]
+                              >,
                             },
                           }))
                         }
                       >
-                        {OG_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {type}
+                        {SCHEMA_PRESETS.map((preset) => (
+                          <option key={preset.value} value={preset.value}>
+                            {preset.label}
                           </option>
                         ))}
                       </SelectInput>
                     </FieldGroup>
 
                     <FieldGroup>
-                      <FieldLabel htmlFor="eb-seo-twitter-card">
-                        X / Twitter Card
-                      </FieldLabel>
-                      <SelectInput
-                        id="eb-seo-twitter-card"
-                        value={seoDraft.twitter?.card ?? "summary_large_image"}
-                        onChange={(e) =>
-                          applySeoUpdate((current) => ({
-                            ...current,
-                            twitter: {
-                              ...current.twitter,
-                              card: e.target
-                                .value as (typeof TWITTER_CARDS)[number],
-                            },
-                          }))
-                        }
-                      >
-                        <option value="summary_large_image">Large Image</option>
-                        <option value="summary">Small Thumbnail</option>
-                      </SelectInput>
-                    </FieldGroup>
-                  </TwoColumnGrid>
-
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-seo-twitter-creator">
-                      Author X / Twitter Handle
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-seo-twitter-creator"
-                      type="text"
-                      value={seoDraft.twitter?.creator ?? ""}
-                      placeholder="@yourhandle"
-                      onChange={(e) =>
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          twitter: {
-                            ...current.twitter,
-                            creator: e.target.value || undefined,
-                          },
-                        }))
-                      }
-                    />
-                  </FieldGroup>
-                </>
-              )}
-            </Card>
-
-            {/* Search Visibility Card */}
-            <WhiteCard>
-              <CardTitle>Search Visibility</CardTitle>
-              {isSystemOrErrorPage ? (
-                <CalmInfoBox>
-                  <InfoIcon />
-                  <span>
-                    Error pages are automatically hidden from Google so visitors
-                    find your real pages.
-                  </span>
-                </CalmInfoBox>
-              ) : (
-                <>
-                  <SwitchRow htmlFor="eb-seo-visibility-switch">
-                    <SwitchText>
-                      <SwitchTitle>Show this page in Google search</SwitchTitle>
-                      <SwitchDesc>
-                        {isIndexed
-                          ? "Search engines can list and share this page."
-                          : "Hidden from Google and other search engines."}
-                      </SwitchDesc>
-                    </SwitchText>
-                    <HiddenSwitchInput
-                      ref={visibilityInputRef}
-                      id="eb-seo-visibility-switch"
-                      type="checkbox"
-                      role="switch"
-                      checked={isIndexed}
-                      onChange={(e) =>
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          robots: {
-                            ...current.robots,
-                            index: e.target.checked,
-                          },
-                        }))
-                      }
-                    />
-                    <SwitchTrack $checked={isIndexed} aria-hidden="true">
-                      <SwitchThumb $checked={isIndexed} />
-                    </SwitchTrack>
-                  </SwitchRow>
-
-                  {showNoIndexWarning && (
-                    <WarningNote role="alert">
-                      <AlertIcon />
-                      <span>
-                        This page is published, but currently hidden from
-                        Google. Turn the switch back on when you want people to
-                        find it.
-                      </span>
-                    </WarningNote>
-                  )}
-                </>
-              )}
-            </WhiteCard>
-
-            {/* Collapsed Advanced Settings Accordion */}
-            <Accordion>
-              <AccordionTrigger
-                type="button"
-                aria-expanded={advancedExpanded}
-                onClick={() => setAdvancedExpanded((prev) => !prev)}
-              >
-                <span>Advanced Settings (Optional)</span>
-                <ChevronIcon open={advancedExpanded} />
-              </AccordionTrigger>
-
-              {advancedExpanded && (
-                <AccordionBody>
-                  {page.kind !== "system" && (
-                    <FieldGroup>
-                      <FieldLabel htmlFor="eb-seo-slug">
-                        Web Address (Slug)
-                      </FieldLabel>
-                      <TextInput
-                        ref={slugInputRef}
-                        id="eb-seo-slug"
-                        type="text"
-                        value={slugDraft}
-                        placeholder="about-us"
-                        onChange={(e) => {
-                          setSlugDraft(e.target.value);
-                          if (slugError) setSlugError(null);
-                        }}
-                        onBlur={handleSlugBlur}
-                      />
-                      <FieldHelper>
-                        Short lowercase words separated by dashes (for example:
-                        about-us).
-                      </FieldHelper>
-                      {slugError && <FieldError>{slugError}</FieldError>}
-                    </FieldGroup>
-                  )}
-
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-seo-canonical">
-                      Canonical URL
-                    </FieldLabel>
-                    <TextInput
-                      id="eb-seo-canonical"
-                      type="url"
-                      value={seoDraft.canonicalUrl ?? ""}
-                      placeholder={resolvedSeo.canonicalUrl}
-                      onChange={(e) =>
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          canonicalUrl: e.target.value || undefined,
-                        }))
-                      }
-                    />
-                    <FieldHelper>
-                      Leave blank unless a duplicate copy of this page lives at
-                      another URL.
-                    </FieldHelper>
-                  </FieldGroup>
-
-                  <CheckboxRow>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(seoDraft.disableTitleTemplate)}
-                      onChange={(e) =>
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          disableTitleTemplate: e.target.checked,
-                        }))
-                      }
-                    />
-                    <span>Disable site-name suffix on this page</span>
-                  </CheckboxRow>
-
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-seo-keywords">Keywords</FieldLabel>
-                    <TextInput
-                      id="eb-seo-keywords"
-                      type="text"
-                      value={keywordsDraft}
-                      placeholder="bakery, sourdough, austin"
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        setKeywordsDraft(raw);
-                        const keywords = raw
-                          .split(",")
-                          .map((k) => k.trim())
-                          .filter(Boolean);
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          keywords,
-                        }));
-                      }}
-                    />
-                    <FieldHelper>Separate keywords with commas.</FieldHelper>
-                  </FieldGroup>
-
-                  <FieldGroup>
-                    <FieldLabel>Extra Crawler Options</FieldLabel>
-                    <CheckboxRow>
-                      <input
-                        type="checkbox"
-                        checked={seoDraft.robots?.follow !== false}
-                        onChange={(e) =>
-                          applySeoUpdate((current) => ({
-                            ...current,
-                            robots: {
-                              ...current.robots,
-                              follow: e.target.checked,
-                            },
-                          }))
-                        }
-                      />
-                      <span>Allow crawlers to follow links on this page</span>
-                    </CheckboxRow>
-                    <CheckboxRow>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(seoDraft.robots?.noarchive)}
-                        onChange={(e) =>
-                          applySeoUpdate((current) => ({
-                            ...current,
-                            robots: {
-                              ...current.robots,
-                              noarchive: e.target.checked,
-                            },
-                          }))
-                        }
-                      />
-                      <span>Hide cached copy (noarchive)</span>
-                    </CheckboxRow>
-                    <CheckboxRow>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(seoDraft.robots?.nosnippet)}
-                        onChange={(e) =>
-                          applySeoUpdate((current) => ({
-                            ...current,
-                            robots: {
-                              ...current.robots,
-                              nosnippet: e.target.checked,
-                            },
-                          }))
-                        }
-                      />
-                      <span>Hide text preview snippet (nosnippet)</span>
-                    </CheckboxRow>
-                  </FieldGroup>
-
-                  <FieldGroup>
-                    <FieldLabel>Sitemap Controls</FieldLabel>
-                    <CheckboxRow>
-                      <input
-                        type="checkbox"
-                        checked={seoDraft.sitemap?.include !== false}
-                        onChange={(e) =>
-                          applySeoUpdate((current) => ({
-                            ...current,
-                            sitemap: {
-                              ...current.sitemap,
-                              include: e.target.checked,
-                            },
-                          }))
-                        }
-                      />
-                      <span>Include in sitemap</span>
-                    </CheckboxRow>
-                    <TwoColumnGrid>
-                      <FieldGroup>
-                        <FieldLabel htmlFor="eb-seo-sitemap-priority">
-                          Priority
-                        </FieldLabel>
-                        <TextInput
-                          id="eb-seo-sitemap-priority"
-                          type="number"
-                          min="0"
-                          max="1"
-                          step="0.1"
-                          placeholder="0.5"
-                          value={
-                            seoDraft.sitemap?.priority !== undefined
-                              ? String(seoDraft.sitemap.priority)
-                              : ""
-                          }
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            if (raw === "") {
-                              applySeoUpdate((current) => ({
-                                ...current,
-                                sitemap: {
-                                  ...current.sitemap,
-                                  priority: undefined,
-                                },
-                              }));
-                              return;
-                            }
-                            const num = Number(raw);
-                            if (!Number.isNaN(num)) {
-                              const clamped = Math.min(1, Math.max(0, num));
-                              applySeoUpdate((current) => ({
-                                ...current,
-                                sitemap: {
-                                  ...current.sitemap,
-                                  priority: clamped,
-                                },
-                              }));
-                            }
-                          }}
-                        />
-                      </FieldGroup>
-
-                      <FieldGroup>
-                        <FieldLabel htmlFor="eb-seo-sitemap-changefreq">
-                          Update Frequency
-                        </FieldLabel>
-                        <SelectInput
-                          id="eb-seo-sitemap-changefreq"
-                          value={seoDraft.sitemap?.changefreq ?? ""}
-                          onChange={(e) =>
-                            applySeoUpdate((current) => ({
-                              ...current,
-                              sitemap: {
-                                ...current.sitemap,
-                                changefreq: e.target.value
-                                  ? (e.target.value as NonNullable<
-                                      PageSitemapConfig["changefreq"]
-                                    >)
-                                  : undefined,
-                              },
-                            }))
-                          }
+                      <LabelRow>
+                        <FieldLabel>JSON-LD Preview</FieldLabel>
+                        <SmallActionButton
+                          type="button"
+                          onClick={handleCopyJsonLd}
                         >
-                          <option value="">Automatic</option>
-                          {CHANGE_FREQS.map((freq) => (
-                            <option key={freq} value={freq}>
-                              {freq}
-                            </option>
-                          ))}
-                        </SelectInput>
-                      </FieldGroup>
-                    </TwoColumnGrid>
-                  </FieldGroup>
-
-                  <FieldGroup>
-                    <FieldLabel htmlFor="eb-seo-schema-preset">
-                      Rich Result Type
-                    </FieldLabel>
-                    <SelectInput
-                      id="eb-seo-schema-preset"
-                      value={seoDraft.structuredData?.preset ?? "WebPage"}
-                      onChange={(e) =>
-                        applySeoUpdate((current) => ({
-                          ...current,
-                          structuredData: {
-                            ...current.structuredData,
-                            preset: e.target.value as NonNullable<
-                              PageStructuredDataConfig["preset"]
-                            >,
-                          },
-                        }))
-                      }
-                    >
-                      {SCHEMA_PRESETS.map((preset) => (
-                        <option key={preset.value} value={preset.value}>
-                          {preset.label}
-                        </option>
-                      ))}
-                    </SelectInput>
-                  </FieldGroup>
-
-                  <FieldGroup>
-                    <LabelRow>
-                      <FieldLabel>JSON-LD Preview</FieldLabel>
-                      <SmallActionButton
-                        type="button"
-                        onClick={handleCopyJsonLd}
-                      >
-                        {copiedSchema ? "Copied!" : "Copy"}
-                      </SmallActionButton>
-                    </LabelRow>
-                    <CodeBlock data-testid="jsonld-preview">
-                      {formattedJsonLd}
-                    </CodeBlock>
-                  </FieldGroup>
-                </AccordionBody>
-              )}
-            </Accordion>
-          </>
-        )}
-
-        {activeTab === "checklist" && (
-          <>
-            <FieldGroup>
-              <ChecklistGroupTitle>
-                Quick Fixes ({quickFixes.length})
-              </ChecklistGroupTitle>
-              {quickFixes.length === 0 ? (
-                <AllClearCard>
-                  <CheckCircleIcon />
-                  <span>Everything looks great — no quick fixes left!</span>
-                </AllClearCard>
-              ) : (
-                <IssueList>
-                  {quickFixes.map((issue) => {
-                    const copy = getFriendlyIssueCopy(issue);
-                    const isError = issue.severity === "error";
-                    return (
-                      <FixCard key={issue.id} $isError={isError}>
-                        <FixIconWrap $isError={isError}>
-                          <AlertIcon />
-                        </FixIconWrap>
-                        <FixContent>
-                          <FixTitle>{copy.title}</FixTitle>
-                          {copy.hint && <FixHint>{copy.hint}</FixHint>}
-                          {(copy.focusTarget ||
-                            (copy.showOnPage && issue.path && onFocusPath)) && (
-                            <FixActions>
-                              {copy.focusTarget && copy.actionLabel && (
-                                <FixActionButton
-                                  type="button"
-                                  onClick={() =>
-                                    handleJumpToField(copy.focusTarget!)
-                                  }
-                                >
-                                  {copy.actionLabel}
-                                </FixActionButton>
-                              )}
-                              {copy.showOnPage && issue.path && onFocusPath && (
-                                <FixActionButton
-                                  type="button"
-                                  onClick={() => onFocusPath(issue.path!)}
-                                >
-                                  Show on page
-                                </FixActionButton>
-                              )}
-                            </FixActions>
-                          )}
-                        </FixContent>
-                      </FixCard>
-                    );
-                  })}
-                </IssueList>
-              )}
-            </FieldGroup>
-
-            {passingChecks.length > 0 && (
-              <Accordion>
-                <AccordionTrigger
-                  type="button"
-                  aria-expanded={passingExpanded}
-                  onClick={() => setPassingExpanded((prev) => !prev)}
-                >
-                  <span>Passing Checks ✓ ({passingChecks.length})</span>
-                  <ChevronIcon open={passingExpanded} />
-                </AccordionTrigger>
-                {passingExpanded && (
-                  <AccordionBody>
-                    {passingChecks.map((issue) => (
-                      <PassRow key={issue.id}>
-                        <PassIcon>
-                          <CheckCircleIcon />
-                        </PassIcon>
-                        <span>{issue.message}</span>
-                      </PassRow>
-                    ))}
+                          {copiedSchema ? "Copied!" : "Copy"}
+                        </SmallActionButton>
+                      </LabelRow>
+                      <CodeBlock data-testid="jsonld-preview">
+                        {formattedJsonLd}
+                      </CodeBlock>
+                    </FieldGroup>
                   </AccordionBody>
                 )}
               </Accordion>
-            )}
-          </>
-        )}
+            </>
+          )}
+
+          {activeTab === "checklist" && (
+            <>
+              <FieldGroup>
+                <ChecklistGroupTitle>
+                  Quick Fixes ({quickFixes.length})
+                </ChecklistGroupTitle>
+                {quickFixes.length === 0 ? (
+                  <AllClearCard>
+                    <CheckCircleIcon />
+                    <span>Everything looks great — no quick fixes left!</span>
+                  </AllClearCard>
+                ) : (
+                  <IssueList>
+                    {quickFixes.map((issue) => {
+                      const copy = getFriendlyIssueCopy(issue);
+                      const isError = issue.severity === "error";
+                      return (
+                        <FixCard key={issue.id} $isError={isError}>
+                          <FixIconWrap $isError={isError}>
+                            <AlertIcon />
+                          </FixIconWrap>
+                          <FixContent>
+                            <FixTitle>{copy.title}</FixTitle>
+                            {copy.hint && <FixHint>{copy.hint}</FixHint>}
+                            {(copy.focusTarget ||
+                              (copy.showOnPage &&
+                                issue.path &&
+                                onFocusPath)) && (
+                              <FixActions>
+                                {copy.focusTarget && copy.actionLabel && (
+                                  <FixActionButton
+                                    type="button"
+                                    onClick={() =>
+                                      handleJumpToField(copy.focusTarget!)
+                                    }
+                                  >
+                                    {copy.actionLabel}
+                                  </FixActionButton>
+                                )}
+                                {copy.showOnPage &&
+                                  issue.path &&
+                                  onFocusPath && (
+                                    <FixActionButton
+                                      type="button"
+                                      onClick={() => onFocusPath(issue.path!)}
+                                    >
+                                      Show on page
+                                    </FixActionButton>
+                                  )}
+                              </FixActions>
+                            )}
+                          </FixContent>
+                        </FixCard>
+                      );
+                    })}
+                  </IssueList>
+                )}
+              </FieldGroup>
+
+              {passingChecks.length > 0 && (
+                <Accordion>
+                  <AccordionTrigger
+                    type="button"
+                    $open={passingExpanded}
+                    aria-expanded={passingExpanded}
+                    onClick={() => setPassingExpanded((prev) => !prev)}
+                  >
+                    <span>Passing Checks ✓ ({passingChecks.length})</span>
+                    <ChevronIcon open={passingExpanded} />
+                  </AccordionTrigger>
+                  {passingExpanded && (
+                    <AccordionBody>
+                      {passingChecks.map((issue) => (
+                        <PassRow key={issue.id}>
+                          <PassIcon>
+                            <CheckCircleIcon />
+                          </PassIcon>
+                          <span>{issue.message}</span>
+                        </PassRow>
+                      ))}
+                    </AccordionBody>
+                  )}
+                </Accordion>
+              )}
+            </>
+          )}
+        </BodyContent>
       </Body>
     </PanelRoot>
   );
