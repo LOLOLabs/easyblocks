@@ -86,6 +86,11 @@ export const EasyblocksEditor = memo<EasyblocksEditorProps>((props) => {
           locale={props.locale}
           documentId={props.documentId}
           documentRevision={props.documentRevision}
+          layoutDocumentId={props.layoutDocumentId}
+          layoutRevision={props.layoutRevision}
+          layoutName={props.layoutName}
+          layoutExternalData={props.layoutExternalData}
+          onEditLayout={props.onEditLayout}
           theme={props.theme}
           rootTemplate={props.rootTemplate}
           rootComponent={props.rootComponent}

@@ -54,3 +54,9 @@ export {
   type EasyblocksCanvasBridgePayload,
   type EasyblocksCanvasState,
 } from "./components/EasyblocksCanvasProvider";
+export { pageSlotEditableComponent } from "./compiler/builtins/$pageSlot/$pageSlot";
+export { PageSlotClient } from "./compiler/builtins/$pageSlot/$pageSlot.client";
+export {
+  PageSlotProvider,
+  usePageSlotContent,
+} from "./components/PageSlotContext";

@@ -5,6 +5,7 @@ import { RichTextBlockElementClient } from "../compiler/builtins/$richText/$rich
 import { RichTextLineElementClient } from "../compiler/builtins/$richText/$richTextLineElement/$richTextLineElement.client";
 import { RichTextPartClient } from "../compiler/builtins/$richText/$richTextPart/$richTextPart.client";
 import { TextClient } from "../compiler/builtins/$text/$text.client";
+import { PageSlotClient } from "../compiler/builtins/$pageSlot/$pageSlot.client";
 import { ExternalData, RenderableDocument } from "../types";
 import {
   ComponentBuilder,
@@ -25,6 +26,7 @@ export type ComponentOverrides = Record<string, ReactElement>;
 
 const builtinComponents: ComponentBuilderProps["components"] = {
   "@easyblocks/missing-component": MissingComponent,
+  "@easyblocks/page-slot": PageSlotClient,
   "@easyblocks/rich-text.client": RichTextClient,
   "@easyblocks/rich-text-block-element": RichTextBlockElementClient,
   "@easyblocks/rich-text-line-element": RichTextLineElementClient,
@@ -88,16 +90,27 @@ const Easyblocks = React.memo(function Easyblocks({
 
   const renderableContent = renderableDocument.renderableContent;
 
-  if (renderableContent === null) {
+  const effectiveRenderableContent = useMemo(() => {
+    if (!renderableContent) {
+      return null;
+    }
+    if (!componentOverrides) {
+      return renderableContent;
+    }
+    const nextComponents = { ...renderableContent.components };
+    Object.entries(componentOverrides).forEach(
+      ([componentProp, componentOverride]) => {
+        nextComponents[componentProp] = [componentOverride];
+      }
+    );
+    return {
+      ...renderableContent,
+      components: nextComponents,
+    };
+  }, [renderableContent, componentOverrides]);
+
+  if (effectiveRenderableContent === null) {
     return null;
-  }
-
-  if (componentOverrides) {
-    const overridesEntries = Object.entries(componentOverrides);
-
-    overridesEntries.forEach(([componentProp, componentOverride]) => {
-      renderableContent.components[componentProp] = [componentOverride];
-    });
   }
 
   return (
@@ -106,7 +119,7 @@ const Easyblocks = React.memo(function Easyblocks({
         externalData={externalData ?? EMPTY_EXTERNAL_DATA}
       >
         <ComponentBuilder
-          compiled={renderableContent}
+          compiled={effectiveRenderableContent}
           path={""}
           components={mergedComponents}
         />

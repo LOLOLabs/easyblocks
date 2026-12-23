@@ -36,6 +36,11 @@ export type EasyblocksEditorProps = {
   rootComponent?: string;
   locale?: string;
   documentId?: string;
+  layoutDocumentId?: string | null;
+  layoutRevision?: number;
+  layoutName?: string | null;
+  layoutExternalData?: ExternalData;
+  onEditLayout?: (layoutId: string) => void;
   readOnly?: boolean;
   disableShortcuts?: boolean;
 };

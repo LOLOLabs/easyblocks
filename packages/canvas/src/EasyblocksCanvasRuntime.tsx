@@ -19,6 +19,7 @@ import {
 import { SortableContext } from "@dnd-kit/sortable";
 import {
   Easyblocks,
+  PageSlotProvider,
   type NoCodeComponentEntry,
 } from "@lololabs/easyblocks-core";
 import {
@@ -62,23 +63,41 @@ function getSortableItems(
 ): string[] {
   const sortableItems: string[] = [];
   if (!definitions?.components?.length) return sortableItems;
-  configTraverse(
-    formValues,
-    { definitions } as any,
-    ({ value, schemaProp, config }) => {
-      if (schemaProp.type === "component-collection" && Array.isArray(value)) {
-        if (value.length === 0) {
-          sortableItems.push(`placeholder.${config._id}`);
-          return;
+  try {
+    configTraverse(
+      formValues,
+      { definitions } as any,
+      ({ value, schemaProp, config }) => {
+        if (
+          schemaProp.type === "component-collection" &&
+          Array.isArray(value)
+        ) {
+          if (value.length === 0) {
+            if (config?._id) {
+              sortableItems.push(`placeholder.${config._id}`);
+            }
+            return;
+          }
+          const firstId = value[0]?._id;
+          if (firstId) {
+            sortableItems.push(`${firstId}.before`);
+          }
+          for (let i = 0; i < value.length; i++) {
+            const itemId = value[i]?._id;
+            if (itemId) {
+              sortableItems.push(itemId);
+            }
+          }
+          const lastId = value[value.length - 1]?._id;
+          if (lastId) {
+            sortableItems.push(`${lastId}.after`);
+          }
         }
-        sortableItems.push(`${value[0]._id}.before`);
-        for (let i = 0; i < value.length; i++) {
-          sortableItems.push(value[i]._id);
-        }
-        sortableItems.push(`${value[value.length - 1]._id}.after`);
       }
-    }
-  );
+    );
+  } catch {
+    return [];
+  }
   return sortableItems;
 }
 
@@ -120,6 +139,11 @@ function EasyblocksCanvasInner({
         compiled: state.compiled,
         meta: state.meta,
         externalData: state.externalData,
+        layoutCompiled: state.layoutCompiled ?? null,
+        layoutMeta: state.layoutMeta ?? null,
+        layoutExternalData: state.layoutExternalData,
+        layoutName: state.layoutName ?? null,
+        layoutId: state.layoutId ?? null,
         components: state.components,
         isEditing: state.isEditing,
         definitions: effectiveDefs,
@@ -134,6 +158,11 @@ function EasyblocksCanvasInner({
         a.compiled === b.compiled &&
         a.meta === b.meta &&
         a.externalData === b.externalData &&
+        a.layoutCompiled === b.layoutCompiled &&
+        a.layoutMeta === b.layoutMeta &&
+        a.layoutExternalData === b.layoutExternalData &&
+        a.layoutName === b.layoutName &&
+        a.layoutId === b.layoutId &&
         a.components === b.components &&
         a.isEditing === b.isEditing &&
         a.definitions === b.definitions &&
@@ -221,7 +250,12 @@ function EasyblocksCanvasInner({
 
     if (event.over) {
       const overPath = event.over?.data?.current?.path as string | undefined;
-      if (event.over.id === event.active.id || !overPath) {
+      if (
+        event.over.id === event.active.id ||
+        !overPath ||
+        activePath === overPath ||
+        overPath.startsWith(`${activePath}.`)
+      ) {
         window.parent.postMessage(
           { type: "@easyblocks-editor/focus", payload: { target: activePath } },
           "*"
@@ -265,6 +299,16 @@ function EasyblocksCanvasInner({
     [compiled, meta]
   );
 
+  const layoutCompiled = canvasSlice?.layoutCompiled;
+  const layoutMeta = canvasSlice?.layoutMeta;
+  const layoutRenderableDocument = useMemo(
+    () =>
+      layoutCompiled && layoutMeta
+        ? { renderableContent: layoutCompiled, meta: layoutMeta }
+        : null,
+    [layoutCompiled, layoutMeta]
+  );
+
   if (!enabled || !canvasSlice || !renderableDocument) {
     if (loadingFallback !== undefined) {
       return <>{loadingFallback}</>;
@@ -285,7 +329,41 @@ function EasyblocksCanvasInner({
     );
   }
 
-  const { externalData, components, isEditing } = canvasSlice;
+  const {
+    externalData,
+    layoutExternalData,
+    layoutName,
+    layoutId,
+    components,
+    isEditing,
+  } = canvasSlice;
+
+  const pageNode = isEditing ? (
+    <div style={{ minHeight: layoutRenderableDocument ? "180px" : "100vh" }}>
+      <style dangerouslySetInnerHTML={{ __html: CANVAS_GLOBAL_STYLES }} />
+      <DndContext
+        sensors={sensors}
+        collisionDetection={customCollisionDetection}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
+        <SortableContext items={sortableItems}>
+          <Easyblocks
+            renderableDocument={renderableDocument}
+            externalData={externalData}
+            components={components}
+          />
+        </SortableContext>
+      </DndContext>
+    </div>
+  ) : (
+    <Easyblocks
+      renderableDocument={renderableDocument}
+      externalData={externalData}
+      components={components}
+    />
+  );
 
   return (
     <RuntimeStoreContext.Provider value={store}>
@@ -300,33 +378,83 @@ function EasyblocksCanvasInner({
             }
           }}
         >
-          {isEditing ? (
-            <div style={{ minHeight: "100vh" }}>
-              <style
-                dangerouslySetInnerHTML={{ __html: CANVAS_GLOBAL_STYLES }}
-              />
-              <DndContext
-                sensors={sensors}
-                collisionDetection={customCollisionDetection}
-                onDragStart={handleDragStart}
-                onDragEnd={handleDragEnd}
-                onDragCancel={handleDragCancel}
-              >
-                <SortableContext items={sortableItems}>
-                  <Easyblocks
-                    renderableDocument={renderableDocument}
-                    externalData={externalData}
-                    components={components}
-                  />
-                </SortableContext>
-              </DndContext>
-            </div>
+          {layoutRenderableDocument ? (
+            <>
+              {isEditing && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    position: "fixed",
+                    top: 10,
+                    right: 10,
+                    zIndex: 9999,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "4px 6px 4px 10px",
+                    borderRadius: "9999px",
+                    background: "rgba(15, 23, 42, 0.86)",
+                    color: "#f8fafc",
+                    fontFamily:
+                      'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                    fontSize: "11px",
+                    lineHeight: 1.2,
+                    boxShadow: "0 4px 12px rgba(15, 23, 42, 0.18)",
+                    backdropFilter: "blur(6px)",
+                    border: "1px solid rgba(255, 255, 255, 0.14)",
+                  }}
+                >
+                  <span
+                    style={{
+                      maxWidth: "200px",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      fontWeight: 500,
+                    }}
+                  >
+                    Layout: {layoutName ?? "Default Layout"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.parent.postMessage(
+                        {
+                          type: "@easyblocks-editor/edit-layout",
+                          payload: { layoutId },
+                        },
+                        "*"
+                      );
+                    }}
+                    style={{
+                      appearance: "none",
+                      border: "1px solid rgba(255, 255, 255, 0.22)",
+                      background: "rgba(255, 255, 255, 0.12)",
+                      color: "#ffffff",
+                      borderRadius: "9999px",
+                      padding: "3px 8px",
+                      fontSize: "11px",
+                      fontWeight: 600,
+                      lineHeight: 1.2,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Edit Layout
+                  </button>
+                </div>
+              )}
+              <PageSlotProvider value={pageNode}>
+                <Easyblocks
+                  renderableDocument={layoutRenderableDocument}
+                  externalData={layoutExternalData}
+                  components={components}
+                />
+              </PageSlotProvider>
+            </>
           ) : (
-            <Easyblocks
-              renderableDocument={renderableDocument}
-              externalData={externalData}
-              components={components}
-            />
+            pageNode
           )}
         </div>
       </EasyblocksMetadataProvider>

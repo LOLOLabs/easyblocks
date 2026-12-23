@@ -22,6 +22,7 @@ import {
   ProductTablePicker,
   productTableWidget,
 } from "./externalData/product/productTableWidget";
+import { PostPicker, postWidget } from "./externalData/post/postWidget";
 import { UrlWidget } from "./types/UrlWidget";
 
 export const easyblocksWidgets: Record<string, ComponentType<any>> = {
@@ -29,6 +30,7 @@ export const easyblocksWidgets: Record<string, ComponentType<any>> = {
   [mockVideoWidget.id]: MockVideoPicker,
   [productWidget.id]: ProductPicker,
   [productTableWidget.id]: ProductTablePicker,
+  [postWidget.id]: PostPicker,
   [pexelsImageWidget.id]: PexelsImagePicker,
   [pexelsVideoWidget.id]: PexelsVideoPicker,
   url: UrlWidget,

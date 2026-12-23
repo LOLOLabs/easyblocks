@@ -2,6 +2,15 @@ import type { ComponentType, ReactElement } from "react";
 import type { PartialDeep } from "type-fest";
 import type { Locale } from "./locales";
 import type { InternalComponentDefinitions } from "./compiler/types";
+import type {
+  DynamicCollectionDefinition,
+  LayoutsBackend,
+  PagesBackend,
+  RedirectsBackend,
+  SiteSettingsBackend,
+} from "./site/types";
+
+export * from "./site/types";
 
 export type ScalarOrCollection<T> = T | Array<T>;
 
@@ -562,6 +571,10 @@ export interface Backend {
     }) => Promise<Omit<UserDefinedTemplate, "entry">>;
     delete: (payload: { id: string }) => Promise<void>;
   };
+  pages?: PagesBackend;
+  layouts?: LayoutsBackend;
+  siteSettings?: SiteSettingsBackend;
+  redirects?: RedirectsBackend;
 }
 
 /**
@@ -571,6 +584,7 @@ export interface Backend {
 export interface Config {
   backend: Backend;
   components?: Array<NoCodeComponentDefinition<any, any>>;
+  collections?: Record<string, DynamicCollectionDefinition>;
   devices?: ConfigDevices;
   locales: Array<Locale>;
   types?: Record<string, CustomTypeDefinition>;
