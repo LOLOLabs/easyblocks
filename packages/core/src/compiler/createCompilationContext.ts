@@ -19,6 +19,7 @@ import { richTextBlockElementEditableComponent } from "./builtins/$richText/$ric
 import { richTextLineElementEditableComponent } from "./builtins/$richText/$richTextLineElement/$richTextLineElement";
 import { richTextPartEditableComponent } from "./builtins/$richText/$richTextPart/$richTextPart";
 import { textEditableComponent } from "./builtins/$text/$text";
+import { pageSlotEditableComponent } from "./builtins/$pageSlot/$pageSlot";
 import { DEFAULT_DEVICES } from "./devices";
 import { themeScalarValueToResponsiveValue } from "./themeValueToResponsiveValue";
 import { isSchemaPropArray } from "./schema";
@@ -153,6 +154,7 @@ export function createCompilationContext(
 
   const components: Array<NoCodeComponentDefinition<any, any>> = [
     textEditableComponent,
+    pageSlotEditableComponent,
     richTextEditableComponent,
     richTextBlockElementEditableComponent,
     richTextLineElementEditableComponent,

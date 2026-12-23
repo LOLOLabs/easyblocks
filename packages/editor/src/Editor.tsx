@@ -105,6 +105,7 @@ import { useEditorGlobalKeyboardShortcuts } from "./useEditorGlobalKeyboardShort
 import { useEditorHistory, EditorHistoryChange } from "./useEditorHistory";
 import { checkLocalesCorrectness } from "./utils/locales/checkLocalesCorrectness";
 import { removeLocalizedFlag } from "./utils/locales/removeLocalizedFlag";
+import { resolveItemMove } from "./utils/resolveItemMove";
 import { TemplatePicker } from "./TemplatePicker";
 
 const ContentContainer = styled.div`
@@ -181,6 +182,7 @@ const AuthenticationScreen = styled.div`
 `;
 
 const noop = () => {};
+const EMPTY_EXTERNAL_DATA: FetchOutputResources = {};
 
 interface EditorProps {
   config: Config;
@@ -188,6 +190,11 @@ interface EditorProps {
   readOnly: boolean;
   documentId: string | null;
   documentRevision?: number;
+  layoutDocumentId?: string | null;
+  layoutRevision?: number;
+  layoutName?: string | null;
+  layoutExternalData?: ExternalData;
+  onEditLayout?: (layoutId: string) => void;
   rootComponentId: string | null;
   rootTemplateId: string | null;
   save?: (document: Document) => Promise<void>;
@@ -882,39 +889,76 @@ const EditorContent = memo(
           });
         },
         insertItem: ({ name, index, block }) => {
-          actions.runChange(() => {
-            const segments = name.split(".");
-            let parentEntry: NoCodeComponentEntry | undefined;
-            let fieldName: string | undefined;
+          const segments = name.split(".");
+          let parentEntry: NoCodeComponentEntry | undefined;
+          let fieldName: string | undefined;
 
-            if (segments.length === 1) {
-              parentEntry = form.values as NoCodeComponentEntry | undefined;
-              fieldName = segments[0];
+          if (segments.length === 1) {
+            parentEntry = form.values as NoCodeComponentEntry | undefined;
+            fieldName = segments[0];
+          } else {
+            const directParent = dotNotationGet(
+              form.values,
+              segments.slice(0, -1).join(".")
+            );
+            if (
+              directParent &&
+              typeof directParent === "object" &&
+              "_component" in directParent
+            ) {
+              parentEntry = directParent as NoCodeComponentEntry;
+              fieldName = segments[segments.length - 1];
             } else {
-              const directParent = dotNotationGet(
-                form.values,
-                segments.slice(0, -1).join(".")
-              );
-              if (
-                directParent &&
-                typeof directParent === "object" &&
-                "_component" in directParent
-              ) {
-                parentEntry = directParent as NoCodeComponentEntry;
-                fieldName = segments[segments.length - 1];
-              } else {
-                parentEntry = (
-                  segments.length === 2
-                    ? form.values
-                    : dotNotationGet(
-                        form.values,
-                        segments.slice(0, -2).join(".")
-                      )
-                ) as NoCodeComponentEntry | undefined;
-                fieldName = segments[segments.length - 2];
+              parentEntry = (
+                segments.length === 2
+                  ? form.values
+                  : dotNotationGet(form.values, segments.slice(0, -2).join("."))
+              ) as NoCodeComponentEntry | undefined;
+              fieldName = segments[segments.length - 2];
+            }
+          }
+
+          if (parentEntry?._component && fieldName) {
+            const parentDef = findComponentDefinitionById(
+              parentEntry._component,
+              compilationContext
+            );
+            const targetSchemaProp = parentDef?.schema.find(
+              (s) => s.prop === fieldName
+            );
+            if (
+              targetSchemaProp?.type === "component-collection" &&
+              Array.isArray((targetSchemaProp as any).accepts)
+            ) {
+              const accepts: string[] = (targetSchemaProp as any).accepts;
+              const blockDef = block?._component
+                ? findComponentDefinitionById(
+                    block._component,
+                    compilationContext
+                  )
+                : undefined;
+              const blockTypes = blockDef?.type
+                ? Array.isArray(blockDef.type)
+                  ? blockDef.type
+                  : [blockDef.type]
+                : [];
+              const isAccepted =
+                blockDef !== undefined &&
+                (blockTypes.some((t) => accepts.includes(t)) ||
+                  accepts.includes(blockDef.id));
+
+              if (!isAccepted) {
+                notify(
+                  `Cannot insert "${
+                    block?._component ?? "unknown"
+                  }" into "${fieldName}".`
+                );
+                return;
               }
             }
+          }
 
+          actions.runChange(() => {
             const duplicated = duplicateConfig(block, compilationContext);
             const reconciled =
               parentEntry?._component && fieldName
@@ -924,14 +968,20 @@ const EditorContent = memo(
                     fieldName,
                   })(duplicated)
                 : duplicated;
+            const normalizedBlock = normalize(reconciled, compilationContext);
 
-            form.mutators.insert(
-              name,
-              index,
-              normalize(reconciled, compilationContext)
-            );
+            const currentValue = dotNotationGet(form.values, name);
+            if (Array.isArray(currentValue)) {
+              const clampedIndex = Math.max(
+                0,
+                Math.min(index, currentValue.length)
+              );
+              form.mutators.insert(name, clampedIndex, normalizedBlock);
+              return [`${name}.${clampedIndex}`];
+            }
 
-            return [`${name}.${index}`];
+            form.change(name, [normalizedBlock]);
+            return [`${name}.0`];
           });
         },
         duplicateItems: (fieldNames) => {
@@ -1266,75 +1316,62 @@ const EditorContent = memo(
             const { fromPath, toPath, placement } = event.data.payload;
             const editorContext = editorContextRef.current as EditorContextType;
 
-            const fromPathParseResult = parsePath(fromPath, editorContext.form);
-            const toPathParseResult = parsePath(toPath, editorContext.form);
+            const plan = resolveItemMove({
+              fromPath,
+              toPath,
+              placement,
+              formValues: form.values,
+              definitions: editorContext.definitions,
+            });
 
-            if (
-              !fromPathParseResult.parent ||
-              !toPathParseResult.parent ||
-              fromPathParseResult.index === undefined ||
-              toPathParseResult === undefined
-            ) {
-              return;
+            if (plan.kind === "noop") {
+              if (fromPath) {
+                handleSetFocussedField(fromPath);
+              }
+              break;
             }
 
-            if (
-              fromPathParseResult.parent.path === toPathParseResult.parent.path
-            ) {
-              const pathToMove = `${
-                fromPathParseResult.parent.path
-                  ? fromPathParseResult.parent.path + "."
-                  : ""
-              }${fromPathParseResult.parent.fieldName}`;
-
+            if (plan.kind === "reorder") {
               actions.runChange(() => {
                 form.mutators.move(
-                  pathToMove,
-                  fromPathParseResult.index,
-                  toPathParseResult.index
+                  plan.collectionPath,
+                  plan.fromIndex,
+                  plan.toIndex
                 );
 
-                return [toPath];
+                return [plan.nextFocusPath];
               });
-            } else {
-              // TODO: We should reuse logic of pasting items here, but we need to handle the case of pasting into placeholder (empty array)
-              const isToPathPlaceholder =
-                toPathParseResult.fieldName !== undefined;
-
-              const insertionPath = `${
-                toPathParseResult.parent.path === ""
-                  ? ""
-                  : toPathParseResult.parent.path + "."
-              }${toPathParseResult.parent.fieldName}${
-                isToPathPlaceholder
-                  ? `.${toPathParseResult.index}.${toPathParseResult.fieldName}`
-                  : ""
-              }`;
-
-              actions.runChange(() => {
-                const newConfig = duplicateConfig(
-                  dotNotationGet(form.values, fromPath),
-                  editorContext
-                );
-
-                const insertionIndex = calculateInsertionIndex(
-                  fromPath,
-                  toPath,
-                  placement,
-                  form
-                );
-
-                form.mutators.insert(insertionPath, insertionIndex, newConfig);
-
-                actions.removeItems([fromPath]);
-
-                return [
-                  isToPathPlaceholder
-                    ? `${insertionPath}.0`
-                    : `${insertionPath}.${insertionIndex}`,
-                ];
-              });
+              break;
             }
+
+            actions.runChange(() => {
+              const sourceEntry = dotNotationGet(form.values, plan.fromPath);
+              const duplicated = duplicateConfig(sourceEntry, editorContext);
+              const reconciled = reconcile({
+                context: editorContext,
+                templateId: plan.targetParentTemplateId,
+                fieldName: plan.targetFieldName,
+              })(duplicated);
+              const normalizedBlock = normalize(reconciled, editorContext);
+
+              const currentTarget = dotNotationGet(
+                form.values,
+                plan.insertionPath
+              );
+              if (Array.isArray(currentTarget)) {
+                form.mutators.insert(
+                  plan.insertionPath,
+                  plan.insertionIndex,
+                  normalizedBlock
+                );
+              } else {
+                form.change(plan.insertionPath, [normalizedBlock]);
+              }
+
+              removeItems(form, [plan.adjustedFromPath], editorContext);
+
+              return [plan.finalFocusPath];
+            });
 
             break;
           }
@@ -1432,11 +1469,119 @@ const EditorContent = memo(
       [renderableContent]
     );
 
+    const activeLayoutDocumentId =
+      props.layoutDocumentId && props.layoutDocumentId !== props.documentId
+        ? props.layoutDocumentId
+        : null;
+
+    const [layoutDocState, setLayoutDocState] = useState<{
+      id: string;
+      doc: Document;
+    } | null>(null);
+
+    useEffect(() => {
+      if (!activeLayoutDocumentId) {
+        setLayoutDocState(null);
+        return;
+      }
+
+      const layoutId = activeLayoutDocumentId;
+      let cancelled = false;
+
+      async function fetchLayoutDocument() {
+        try {
+          const nextDoc = await config.backend.documents.get({
+            id: layoutId,
+          });
+          if (cancelled) return;
+          setLayoutDocState(
+            nextDoc ? { id: layoutId, doc: deepClone(nextDoc) } : null
+          );
+        } catch (err) {
+          if (cancelled) return;
+          console.warn(`Failed to load layout document "${layoutId}":`, err);
+          setLayoutDocState(null);
+        }
+      }
+
+      fetchLayoutDocument();
+
+      return () => {
+        cancelled = true;
+      };
+    }, [
+      activeLayoutDocumentId,
+      props.layoutRevision,
+      config.backend.documents,
+    ]);
+
+    const layoutExternalData = props.layoutExternalData ?? EMPTY_EXTERNAL_DATA;
+
+    const layoutBuildResult = useMemo(() => {
+      if (
+        !activeLayoutDocumentId ||
+        !layoutDocState ||
+        layoutDocState.id !== activeLayoutDocumentId
+      ) {
+        return null;
+      }
+
+      try {
+        return buildEntry({
+          entry: layoutDocState.doc.entry,
+          config,
+          locale: editorContext.contextParams.locale,
+          externalData: layoutExternalData,
+        });
+      } catch (err) {
+        console.warn(
+          `Failed to compile layout document "${activeLayoutDocumentId}":`,
+          err
+        );
+        return null;
+      }
+    }, [
+      activeLayoutDocumentId,
+      layoutDocState,
+      config,
+      editorContext.contextParams.locale,
+      layoutExternalData,
+    ]);
+
+    const layoutCompiled = layoutBuildResult?.renderableContent ?? null;
+    const layoutMeta = layoutBuildResult?.meta ?? null;
+    const layoutName = activeLayoutDocumentId ? props.layoutName ?? null : null;
+
+    const onEditLayoutRef = useRef(props.onEditLayout);
+    onEditLayoutRef.current = props.onEditLayout;
+
+    useEffect(() => {
+      function handleEditLayoutMessage(event: MessageEvent) {
+        if (
+          event.data?.type === "@easyblocks-editor/edit-layout" &&
+          typeof event.data?.payload?.layoutId === "string"
+        ) {
+          onEditLayoutRef.current?.(event.data.payload.layoutId);
+        }
+      }
+
+      window.addEventListener("message", handleEditLayoutMessage);
+
+      return () => {
+        window.removeEventListener("message", handleEditLayoutMessage);
+      };
+    }, []);
+
     const sendCanvasData = useCallback(() => {
       latestPayloadRef.current = {
         compiled: cleanedCompiled,
         meta,
         externalData: externalData,
+        layoutCompiled,
+        layoutMeta,
+        layoutExternalData,
+        layoutName,
+        layoutId: activeLayoutDocumentId,
         formValues: form.values,
         definitions: meta?.vars?.definitions ?? {
           components: [],
@@ -1480,10 +1625,15 @@ const EditorContent = memo(
         }
       });
     }, [
+      activeLayoutDocumentId,
       cleanedCompiled,
       editorContext.contextParams.locale,
       editorContext.devices,
       editorContext.locales,
+      layoutCompiled,
+      layoutExternalData,
+      layoutMeta,
+      layoutName,
       props.disableShortcuts,
       externalData,
       form.values,
@@ -1647,11 +1797,21 @@ function calculateInsertionIndex(
   form: Form
 ): number {
   const mostCommonPath = getMostCommonSubPath(fromPath, toPath);
-  const mostCommonPathParseResult = parsePath(mostCommonPath, form);
-  const toPathParseResult = parsePath(toPath, form);
+  let mostCommonPathParseResult;
+  let toPathParseResult;
+  try {
+    mostCommonPathParseResult = parsePath(mostCommonPath, form);
+    toPathParseResult = parsePath(toPath, form);
+  } catch {
+    return 0;
+  }
   const toPathNoCodeEntry = dotNotationGet(form.values, toPath);
 
-  if (toPathNoCodeEntry.length === 0 || toPathParseResult.index === undefined) {
+  if (
+    !toPathNoCodeEntry ||
+    (Array.isArray(toPathNoCodeEntry) && toPathNoCodeEntry.length === 0) ||
+    toPathParseResult.index === undefined
+  ) {
     return 0;
   }
 

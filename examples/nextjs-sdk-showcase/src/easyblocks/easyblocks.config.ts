@@ -16,9 +16,18 @@ import { featureListSectionDefinition } from "./components/FeatureListSection/Fe
 import { gridComponentDefinition } from "./components/Grid/Grid.definition";
 import { imageComponentDefinition } from "./components/Image/Image.definition";
 import {
+  postDetailPageDefinition,
   productPageDefinition,
   standardPageDefinition,
 } from "./components/RootSectionStack/RootSectionStack.definition";
+import { siteLayoutDefinition } from "./components/SiteLayout/SiteLayout.definition";
+import { siteHeaderDefinition } from "./components/SiteHeader/SiteHeader.definition";
+import { siteFooterDefinition } from "./components/SiteFooter/SiteFooter.definition";
+import { postListSectionDefinition } from "./components/PostListSection/PostListSection.definition";
+import { postDetailSectionDefinition } from "./components/PostDetailSection/PostDetailSection.definition";
+import { errorStateSectionDefinition } from "./components/ErrorStateSection/ErrorStateSection.definition";
+import { postWidget } from "./externalData/post/postWidget";
+import { postsCollection } from "@/data/posts";
 import { simpleBannerDefinition } from "./components/SimpleBanner/SimpleBanner.definition";
 import { solidColorComponentDefinition } from "./components/SolidColor/SolidColor.definition";
 import { stackComponentDefinition } from "./components/Stack/Stack.definition";
@@ -44,11 +53,21 @@ export const easyblocksConfig: Config = {
       fallback: "en-US",
     },
   ],
+  collections: {
+    posts: postsCollection,
+  },
   components: [
     bannerSectionDefinition,
     bannerCardDefinition,
     productPageDefinition,
+    postDetailPageDefinition,
     standardPageDefinition,
+    siteLayoutDefinition,
+    siteHeaderDefinition,
+    siteFooterDefinition,
+    postListSectionDefinition,
+    postDetailSectionDefinition,
+    errorStateSectionDefinition,
     gridComponentDefinition,
     buttonGroupDefinition,
     imageComponentDefinition,
@@ -80,6 +99,10 @@ export const easyblocksConfig: Config = {
     product: {
       type: "external",
       widgets: [productWidget, productTableWidget],
+    },
+    post: {
+      type: "external",
+      widgets: [postWidget],
     },
     url: {
       type: "inline",

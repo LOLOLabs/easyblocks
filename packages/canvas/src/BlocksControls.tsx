@@ -177,25 +177,32 @@ const BlocksControls = memo(function BlocksControls({
   const allowedTypes = useMemo(() => {
     if (!entryComponentDefinition) return [];
     const collectionProps = entryComponentDefinition.schema.filter(
-      (s: any) => s.type === "component-collection"
+      (s: any) =>
+        s.prop === parentFieldName && s.type === "component-collection"
     );
     return Array.from(
       new Set(collectionProps.flatMap((s: any) => s.accepts || []))
     );
-  }, [entryComponentDefinition]);
+  }, [entryComponentDefinition, parentFieldName]);
 
   const canDraggedComponentBeDropped =
     entryComponentDefinition && draggedComponentDefinition
-      ? allowedTypes.some(
+      ? allowedTypes.length > 0 &&
+        allowedTypes.some(
           (type) =>
             toArray(draggedComponentDefinition.type ?? []).includes(type) ||
             draggedComponentDefinition.id === type
         )
       : true;
 
+  const isDraggingIntoSelfOrDescendant =
+    Boolean(draggedPath) &&
+    (path === draggedPath || path.startsWith(`${draggedPath}.`));
+
   const isDroppableDisabled =
     Boolean(disabled) ||
     isEntryComponentOrComponentFixed ||
+    isDraggingIntoSelfOrDescendant ||
     !canDraggedComponentBeDropped;
 
   const sortable = useSortable({
@@ -407,15 +414,51 @@ export function TypePlaceholder(props: {
         (c: any) => c.id === draggedEntry.templateId
       )
     : null;
-  const canDrop = draggedDef
-    ? toArray(draggedDef.type ?? []).includes(props.type)
-    : true;
+
+  const { parentPath, parentFieldName } = useMemo(
+    () => getParentPathInfo(props.path),
+    [props.path]
+  );
+  const parentComponentId = formValues
+    ? getAtPath(formValues, parentPath)?._component
+    : undefined;
+  const parentDef = parentComponentId
+    ? meta.vars.definitions.components.find(
+        (c: any) => c.id === parentComponentId
+      )
+    : undefined;
+  const schemaProp = parentDef?.schema.find(
+    (s: any) => s.prop === parentFieldName && s.type === "component-collection"
+  );
+
+  const canDrop = useMemo(() => {
+    if (!draggedDef) return true;
+    const draggedTypes = toArray(draggedDef.type ?? []);
+    if (schemaProp) {
+      const accepts: string[] = Array.isArray((schemaProp as any).accepts)
+        ? (schemaProp as any).accepts
+        : [];
+      if (accepts.length === 0) return false;
+      return accepts.some(
+        (accepted) =>
+          draggedTypes.includes(accepted) || draggedDef.id === accepted
+      );
+    }
+    return draggedTypes.includes(props.type) || draggedDef.id === props.type;
+  }, [draggedDef, props.type, schemaProp]);
+
+  const isDraggingIntoOwnPlaceholder =
+    Boolean(draggedPath) &&
+    (props.path === draggedPath || props.path.startsWith(`${draggedPath}.`));
 
   const { isOver, active, setDroppableNodeRef, attributes, listeners } =
     useSortable({
       id: `placeholder.${props.id}`,
       data: { path: props.path },
-      disabled: { draggable: true, droppable: !canDrop },
+      disabled: {
+        draggable: true,
+        droppable: !canDrop || isDraggingIntoOwnPlaceholder,
+      },
     });
 
   const appearance = props.appearance ??

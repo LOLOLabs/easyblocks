@@ -832,8 +832,8 @@
 /* ---------------- Left Drag & Drop Component Palette ---------------- */
 
 .eb-left-drawer {
-  flex: 0 0 280px;
-  width: 280px;
+  flex: 0 0 304px;
+  width: 304px;
   height: 100%;
   background: #ffffff;
   border-right: 1px solid #e2e8f0;

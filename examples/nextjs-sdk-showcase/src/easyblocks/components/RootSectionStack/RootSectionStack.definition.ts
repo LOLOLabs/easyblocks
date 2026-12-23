@@ -6,6 +6,7 @@ import {
 } from "@lololabs/easyblocks-core";
 import { rootSectionStackStyles } from "./RootSectionStack.styles";
 import { productWidget } from "@/easyblocks/externalData/product/productWidget";
+import { postWidget } from "@/easyblocks/externalData/post/postWidget";
 
 const rootSectionStackDefinitionBase: NoCodeComponentDefinition = {
   id: "RootSectionStack",
@@ -108,4 +109,16 @@ export const productPageDefinition = rootSectionStackDefinition({
 export const standardPageDefinition = rootSectionStackDefinition({
   id: "StandardPage",
   label: "Page",
+});
+
+export const postDetailPageDefinition = rootSectionStackDefinition({
+  id: "PostDetailPage",
+  label: "Post Detail Page",
+  rootParams: [
+    {
+      prop: "post",
+      label: "Post",
+      widgets: [postWidget],
+    },
+  ],
 });

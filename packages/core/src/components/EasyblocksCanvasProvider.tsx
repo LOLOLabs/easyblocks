@@ -20,6 +20,11 @@ export type EasyblocksCanvasState = {
   meta: CompilationMetadata;
   compiled: CompiledShopstoryComponentConfig;
   externalData: FetchOutputResources;
+  layoutCompiled?: CompiledShopstoryComponentConfig | null;
+  layoutMeta?: CompilationMetadata | null;
+  layoutExternalData?: FetchOutputResources;
+  layoutName?: string | null;
+  layoutId?: string | null;
   formValues: EditorContextType["form"]["values"];
   definitions: EditorContextType["definitions"];
   locale: EditorContextType["contextParams"]["locale"];

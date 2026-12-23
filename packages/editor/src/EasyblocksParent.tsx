@@ -1,5 +1,6 @@
 import {
   Config,
+  ExternalData,
   FetchOutputResources,
   InlineTypeWidgetComponentProps,
   WidgetComponentProps,
@@ -41,6 +42,11 @@ interface EasyblocksParentProps {
   locale?: string;
   documentId?: string;
   documentRevision?: number;
+  layoutDocumentId?: string | null;
+  layoutRevision?: number;
+  layoutName?: string | null;
+  layoutExternalData?: ExternalData;
+  onEditLayout?: (layoutId: string) => void;
   theme?: "studio" | "classic";
   rootComponent?: string;
   rootTemplate?: string;
@@ -123,6 +129,11 @@ export const EasyblocksParent = memo<EasyblocksParentProps>((props) => {
             readOnly={props.readOnly ?? editorSearchParams.readOnly ?? true}
             documentId={props.documentId ?? editorSearchParams.documentId}
             documentRevision={props.documentRevision}
+            layoutDocumentId={props.layoutDocumentId}
+            layoutRevision={props.layoutRevision}
+            layoutName={props.layoutName}
+            layoutExternalData={props.layoutExternalData}
+            onEditLayout={props.onEditLayout}
             rootComponentId={
               props.rootComponent ?? editorSearchParams.rootComponentId ?? null
             }

@@ -3,10 +3,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { EasyblocksEditor } from "@lololabs/easyblocks-editor";
-import type {
-  ExternalData,
-  NoCodeComponentEntry,
+import {
+  DynamicPreviewBar,
+  EasyblocksEditor,
+  PageSeoPanel,
+  SitePagesPanel,
+  SiteSeoModal,
+} from "@lololabs/easyblocks-editor";
+import {
+  auditPageSeo,
+  resolveLayoutForPath,
+  resolvePageSeo,
+  type DynamicCollectionItem,
+  type ExternalData,
+  type LayoutRecord,
+  type NoCodeComponentEntry,
+  type PageKind,
+  type PageRecord,
+  type PageSeoConfig,
+  type RedirectRecord,
+  type SiteSettings,
+  type SystemPageType,
 } from "@lololabs/easyblocks-core";
 import { cleanString } from "@lololabs/easyblocks-utils";
 import {
@@ -15,7 +32,9 @@ import {
   ArrowLeft,
   ArrowUp,
   CopyPlus,
+  ExternalLink,
   Eye,
+  FileText,
   GripVertical,
   Layers,
   LayoutGrid,
@@ -26,13 +45,17 @@ import {
   RotateCcw,
   Save,
   Search,
+  Settings,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import {
   ensureShowcaseDocumentsSeeded,
   resetShowcaseDocument,
+  showcaseBackend,
+  syncShowcaseSiteStateToServer,
 } from "@/easyblocks/backend";
+import { postsCollection } from "@/data/posts";
 import { easyblocksComponents } from "@/easyblocks/components";
 import { easyblocksConfig } from "@/easyblocks/config";
 import { easyblocksWidgets, myCustomFetch } from "@/easyblocks/widgets";
@@ -86,11 +109,79 @@ type WindowWithBridge = Window & {
   };
 };
 
-const PALETTE_CATEGORY_ORDER: PaletteCategory[] = [
+const PALETTE_CATEGORY_ORDER: Array<PaletteCategory | "Header & Footer"> = [
+  "Header & Footer",
   "Banners",
   "Grids & Sliders",
   "Two Cards",
   "Basic & Custom",
+];
+
+function makeLayoutThumb(label: string): string {
+  const safe = label
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#f8fafc"/><rect x="18" y="24" width="284" height="132" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 4"/><rect x="38" y="48" width="110" height="12" rx="4" fill="#2563eb" fill-opacity="0.85"/><rect x="38" y="72" width="200" height="8" rx="3" fill="#94a3b8" fill-opacity="0.5"/><rect x="38" y="92" width="160" height="8" rx="3" fill="#94a3b8" fill-opacity="0.35"/><text x="160" y="138" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#334155">${safe}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+const LAYOUT_PALETTE_ITEMS: PaletteCatalogItem[] = [
+  {
+    id: "layout-header",
+    label: "Site Header",
+    category: "Header & Footer" as PaletteCategory,
+    description: "Top navigation bar with logo, links, and button.",
+    badge: "Layout",
+    thumbnail: makeLayoutThumb("Site Header"),
+    entry: {
+      _id: "layout-header-tpl",
+      _component: "SiteHeader",
+      brandName: "My Website",
+      brandHref: "/site",
+      sticky: true,
+      links: [
+        { label: "Home", href: "/site" },
+        { label: "About", href: "/site/about" },
+        { label: "Blog", href: "/site/posts" },
+      ],
+      ctaLabel: "Contact",
+      ctaHref: "/site/contact",
+    },
+  },
+  {
+    id: "layout-footer",
+    label: "Site Footer",
+    category: "Header & Footer" as PaletteCategory,
+    description: "Bottom footer with links and copyright.",
+    badge: "Layout",
+    thumbnail: makeLayoutThumb("Site Footer"),
+    entry: {
+      _id: "layout-footer-tpl",
+      _component: "SiteFooter",
+      brandName: "My Website",
+      tagline: "Built with Easyblocks visual website builder.",
+      links: [
+        { label: "Home", href: "/site" },
+        { label: "About", href: "/site/about" },
+        { label: "Blog", href: "/site/posts" },
+      ],
+      copyright: "© 2026 My Website",
+    },
+  },
+  {
+    id: "layout-page-slot",
+    label: "Page Content Area",
+    category: "Header & Footer" as PaletteCategory,
+    description: "Where each page's unique content renders.",
+    badge: "Slot",
+    thumbnail: makeLayoutThumb("Page Content Area"),
+    entry: {
+      _id: "layout-slot-tpl",
+      _component: "@easyblocks/page-slot",
+      tag: "main",
+    },
+  },
 ];
 
 const DIRECT_DROP_INDICATOR_ID = "eb-direct-drop-indicator";
@@ -106,12 +197,31 @@ function ensureDropIndicator(doc: Document): HTMLDivElement {
     indicator.style.left = "0";
     indicator.style.right = "0";
     indicator.style.height = "3px";
-    indicator.style.background = "#2296fe";
+    indicator.style.background = "#2563eb";
     indicator.style.boxShadow =
-      "0 0 0 1px rgba(255,255,255,0.85), 0 0 8px rgba(34,150,254,0.45)";
+      "0 0 0 1px rgba(255,255,255,0.9), 0 0 10px rgba(37,99,235,0.5)";
     indicator.style.pointerEvents = "none";
     indicator.style.zIndex = "999999";
     indicator.style.display = "none";
+
+    const pill = doc.createElement("span");
+    pill.textContent = "Drop here";
+    pill.style.position = "absolute";
+    pill.style.left = "50%";
+    pill.style.top = "-10px";
+    pill.style.transform = "translateX(-50%)";
+    pill.style.padding = "2px 8px";
+    pill.style.borderRadius = "999px";
+    pill.style.background = "#2563eb";
+    pill.style.color = "#ffffff";
+    pill.style.fontFamily = "system-ui, -apple-system, sans-serif";
+    pill.style.fontSize = "10px";
+    pill.style.fontWeight = "600";
+    pill.style.lineHeight = "1.4";
+    pill.style.whiteSpace = "nowrap";
+    pill.style.boxShadow = "0 2px 6px rgba(37,99,235,0.35)";
+    indicator.appendChild(pill);
+
     doc.body.appendChild(indicator);
   }
   return indicator;
@@ -121,28 +231,43 @@ function resolveCanvasDropTarget(
   doc: Document,
   win: Window,
   clientY: number,
-  sectionCount: number
+  sectionCount: number,
+  isLayoutRoot = false
 ): { index: number; indicatorTop: number } {
-  const wrapperNodes = Array.from(
-    doc.querySelectorAll<HTMLElement>('[data-testid^="ItemWrappers."]')
-  )
-    .map((el) => {
-      const testId = el.getAttribute("data-testid") ?? "";
-      const match = /^ItemWrappers\.(\d+)$/.exec(testId);
-      if (!match) return null;
-      const index = Number(match[1]);
-      if (!Number.isInteger(index) || index < 0 || index >= sectionCount) {
-        return null;
-      }
-      return { el, index };
-    })
-    .filter(
-      (entry): entry is { el: HTMLElement; index: number } => entry !== null
+  let wrapperNodes: Array<{ el: HTMLElement; index: number }> = [];
+
+  if (!isLayoutRoot) {
+    wrapperNodes = Array.from(
+      doc.querySelectorAll<HTMLElement>('[data-testid^="ItemWrappers."]')
     )
-    .sort((a, b) => a.index - b.index);
+      .map((el) => {
+        const testId = el.getAttribute("data-testid") ?? "";
+        const match = /^ItemWrappers\.(\d+)$/.exec(testId);
+        if (!match) return null;
+        const index = Number(match[1]);
+        if (!Number.isInteger(index) || index < 0 || index >= sectionCount) {
+          return null;
+        }
+        return { el, index };
+      })
+      .filter(
+        (entry): entry is { el: HTMLElement; index: number } => entry !== null
+      )
+      .sort((a, b) => a.index - b.index);
+  }
+
+  // Fallback for SiteLayout or any root that doesn't emit ItemWrappers.<index>
+  if (wrapperNodes.length === 0) {
+    const allDraggable = Array.from(
+      doc.querySelectorAll<HTMLElement>("[data-active]")
+    ).filter((el) => !el.parentElement?.closest("[data-active]"));
+    wrapperNodes = allDraggable
+      .slice(0, Math.max(sectionCount, allDraggable.length))
+      .map((el, idx) => ({ el, index: idx }));
+  }
 
   if (wrapperNodes.length === 0) {
-    return { index: 0, indicatorTop: 12 };
+    return { index: 0, indicatorTop: 24 };
   }
 
   for (const item of wrapperNodes) {
@@ -150,7 +275,7 @@ function resolveCanvasDropTarget(
     if (clientY < rect.top + rect.height / 2) {
       return {
         index: item.index,
-        indicatorTop: Math.max(2, Math.min(win.innerHeight - 4, rect.top)),
+        indicatorTop: Math.max(12, Math.min(win.innerHeight - 12, rect.top)),
       };
     }
   }
@@ -159,7 +284,7 @@ function resolveCanvasDropTarget(
     wrapperNodes[wrapperNodes.length - 1].el.getBoundingClientRect();
   return {
     index: sectionCount,
-    indicatorTop: Math.max(2, Math.min(win.innerHeight - 4, lastRect.bottom)),
+    indicatorTop: Math.max(12, Math.min(win.innerHeight - 12, lastRect.bottom)),
   };
 }
 
@@ -189,18 +314,39 @@ export function StudioWorkspace() {
   const requestedDoc = searchParams.get("doc");
   const initialDoc = SHOWCASE_PAGES.some((p) => p.id === requestedDoc)
     ? (requestedDoc as string)
-    : "home";
+    : requestedDoc ?? "doc-site-home";
 
   const [ready, setReady] = useState(false);
   const [activeDocId, setActiveDocId] = useState(initialDoc);
   const [documentRevision, setDocumentRevision] = useState(1);
+  const [layoutRevision, setLayoutRevision] = useState(1);
   const [theme, setTheme] = useState<"studio" | "classic">("classic");
   const [iframeLoads, setIframeLoads] = useState(0);
   const [statusNote, setStatusNote] = useState<string>("Ready");
   const [isBusy, setIsBusy] = useState(false);
 
-  const [isLeftPanelOpen, setLeftPanelOpen] = useState(false);
-  const [leftTab, setLeftTab] = useState<"components" | "layers">("components");
+  const [sitePages, setSitePages] = useState<PageRecord[]>([]);
+  const [siteLayouts, setSiteLayouts] = useState<LayoutRecord[]>([]);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
+  const [siteRedirects, setSiteRedirects] = useState<RedirectRecord[]>([]);
+  const [activePageId, setActivePageId] = useState<string | null>(
+    requestedDoc && SHOWCASE_PAGES.some((p) => p.id === requestedDoc)
+      ? null
+      : "page-home"
+  );
+  const [activeLayoutId, setActiveLayoutId] = useState<string | null>(null);
+  const lastEditedPageIdRef = useRef<string | null>("page-home");
+  const [isSeoPanelOpen, setSeoPanelOpen] = useState(false);
+  const [isSiteSeoModalOpen, setSiteSeoModalOpen] = useState(false);
+  const [selectedDynamicItem, setSelectedDynamicItem] =
+    useState<DynamicCollectionItem | null>(null);
+  const [liveFormValues, setLiveFormValues] =
+    useState<NoCodeComponentEntry | null>(null);
+
+  const [isLeftPanelOpen, setLeftPanelOpen] = useState(true);
+  const [leftTab, setLeftTab] = useState<"pages" | "components" | "layers">(
+    "pages"
+  );
   const [paletteQuery, setPaletteQuery] = useState("");
   const [sections, setSections] = useState<NoCodeComponentEntry[]>([]);
   const [focussedField, setFocussedField] = useState<string[]>([]);
@@ -246,10 +392,37 @@ export function StudioWorkspace() {
   const activeKeyRef = useRef(activeKey);
   activeKeyRef.current = activeKey;
 
+  const reloadSiteRecords = useCallback(async () => {
+    const [pages, layouts, settings, redirects] = await Promise.all([
+      showcaseBackend.pages.list(),
+      showcaseBackend.layouts.list(),
+      showcaseBackend.siteSettings.get(),
+      showcaseBackend.redirects.list(),
+    ]);
+    setSitePages(pages);
+    setSiteLayouts(layouts);
+    setSiteSettings(settings);
+    setSiteRedirects(redirects);
+    return { pages, layouts, settings, redirects };
+  }, []);
+
   useEffect(() => {
     let active = true;
     ensureShowcaseDocumentsSeeded()
-      .then(() => {
+      .then(async () => {
+        if (!active) return;
+        const { pages } = await reloadSiteRecords();
+        if (!active) return;
+        if (!requestedDoc) {
+          const homePage =
+            pages.find((p) => p.path === "/") ?? pages[0] ?? null;
+          if (homePage) {
+            setActivePageId(homePage.id);
+            setActiveLayoutId(null);
+            setActiveDocId(homePage.documentId);
+          }
+        }
+        await syncShowcaseSiteStateToServer();
         if (active) setReady(true);
       })
       .catch((err) => {
@@ -259,7 +432,144 @@ export function StudioWorkspace() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadSiteRecords, requestedDoc]);
+
+  const activePage = useMemo(
+    () => sitePages.find((p) => p.id === activePageId) ?? null,
+    [sitePages, activePageId]
+  );
+
+  const rootCollectionField =
+    liveFormValues?._component === "SiteLayout" ? "sections" : "data";
+  const isEditingLayout =
+    rootCollectionField === "sections" || Boolean(activeLayoutId);
+  const rootCollectionFieldRef = useRef(rootCollectionField);
+  rootCollectionFieldRef.current = rootCollectionField;
+  const isEditingLayoutRef = useRef(isEditingLayout);
+  isEditingLayoutRef.current = isEditingLayout;
+
+  const activeLayoutForEditing = useMemo(
+    () => siteLayouts.find((l) => l.id === activeLayoutId) ?? null,
+    [siteLayouts, activeLayoutId]
+  );
+
+  const effectivePreviewLayout = useMemo(() => {
+    if (activeLayoutId || !activePage) return null;
+    return resolveLayoutForPath({
+      page: activePage,
+      layouts: siteLayouts,
+      siteSettings,
+    });
+  }, [activeLayoutId, activePage, siteLayouts, siteSettings]);
+
+  const activeCollection = useMemo(() => {
+    if (activePage?.kind !== "dynamic") return null;
+    const colId = activePage.dynamicConfig?.collectionId;
+    if (!colId) return null;
+    return easyblocksConfig.collections?.[colId] ?? null;
+  }, [activePage]);
+
+  // Preload dynamic preview item whenever switching to a dynamic page
+  useEffect(() => {
+    if (activePage?.kind !== "dynamic" || !activeCollection) {
+      setSelectedDynamicItem(null);
+      return;
+    }
+    let cancelled = false;
+    const preferredId = activePage.dynamicConfig?.previewItemId;
+    (async () => {
+      let item: DynamicCollectionItem | null = null;
+      if (preferredId) {
+        item = await activeCollection.getItemById(preferredId);
+      }
+      if (!item) {
+        const list = await activeCollection.listItems({ limit: 1 });
+        item = list[0] ?? null;
+      }
+      if (!cancelled) {
+        setSelectedDynamicItem(item);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activePage, activeCollection]);
+
+  // Merge selected dynamic preview item into externalData["$.<rootParamProp>"]
+  const effectiveExternalData = useMemo<ExternalData>(() => {
+    if (
+      activePage?.kind !== "dynamic" ||
+      !activePage.dynamicConfig?.rootParamProp ||
+      !selectedDynamicItem
+    ) {
+      return externalData;
+    }
+    const key = `$.${activePage.dynamicConfig.rootParamProp}`;
+    return {
+      ...externalData,
+      [key]: {
+        type: "object",
+        value: selectedDynamicItem.data,
+      },
+    };
+  }, [activePage, externalData, selectedDynamicItem]);
+
+  const activeLivePath = useMemo(() => {
+    if (!activePage) return "/site";
+    if (activePage.kind === "system") {
+      return activePage.systemPageType === "404"
+        ? "/site/this-page-does-not-exist"
+        : "/site";
+    }
+    let resolved = activePage.path;
+    if (activePage.kind === "dynamic" && selectedDynamicItem) {
+      const paramName = activePage.dynamicConfig?.paramName ?? "slug";
+      const encodedSlug = encodeURIComponent(selectedDynamicItem.slug);
+      resolved = resolved
+        .replace(`[...${paramName}]`, encodedSlug)
+        .replace(`[${paramName}]`, encodedSlug);
+    }
+    if (resolved.includes("[") || resolved.includes("]")) {
+      const staticSegments = resolved
+        .split("/")
+        .filter(
+          (seg) => seg.length > 0 && !seg.includes("[") && !seg.includes("]")
+        );
+      resolved =
+        staticSegments.length > 0 ? `/${staticSegments.join("/")}` : "/";
+    }
+    return resolved === "/"
+      ? "/site"
+      : `/site${resolved.startsWith("/") ? resolved : `/${resolved}`}`;
+  }, [activePage, selectedDynamicItem]);
+
+  const liveSeoScore = useMemo(() => {
+    if (!activePage || !siteSettings) return null;
+    const resolved = resolvePageSeo({
+      siteSettings,
+      page: activePage,
+      locale: "en-US",
+      locales: easyblocksConfig.locales,
+      pathname: activePage.path,
+      dynamicItem: selectedDynamicItem,
+      basePath: "/site",
+    });
+    return auditPageSeo({
+      page: activePage,
+      siteSettings,
+      entry: liveFormValues,
+      resolvedSeo: resolved,
+      externalData: effectiveExternalData,
+      allPages: sitePages,
+    });
+  }, [
+    activePage,
+    siteSettings,
+    selectedDynamicItem,
+    liveFormValues,
+    effectiveExternalData,
+    sitePages,
+  ]);
 
   // Track iframe mount/load count cleanly without modifying SDK internals
   useEffect(() => {
@@ -345,8 +655,11 @@ export function StudioWorkspace() {
         lastFormValuesRef.current = payload.formValues;
         const nextSections = Array.isArray(payload.formValues.data)
           ? payload.formValues.data
+          : Array.isArray((payload.formValues as any).sections)
+          ? ((payload.formValues as any).sections as NoCodeComponentEntry[])
           : [];
         setSections(nextSections);
+        setLiveFormValues(payload.formValues as NoCodeComponentEntry);
 
         const key = activeKeyRef.current;
         if (!(key in baselineByKeyRef.current)) {
@@ -399,6 +712,35 @@ export function StudioWorkspace() {
     };
   }, [ready]);
 
+  const seoScoreByPageId = useMemo(() => {
+    if (!siteSettings) return {} as Record<string, number>;
+    const scores: Record<string, number> = {};
+    for (const p of sitePages) {
+      if (p.id === activePage?.id && liveSeoScore) {
+        scores[p.id] = liveSeoScore.score;
+        continue;
+      }
+      const resolved = resolvePageSeo({
+        siteSettings,
+        page: p,
+        locale: "en-US",
+        locales: easyblocksConfig.locales,
+        pathname: p.path,
+        basePath: "/site",
+      });
+      const hasBasicMeta =
+        Boolean(p.seo?.title?.trim()) && Boolean(p.seo?.description?.trim());
+      if (hasBasicMeta) {
+        scores[p.id] = resolved.title.length >= 20 ? 88 : 74;
+      } else if (p.kind === "system") {
+        scores[p.id] = 90;
+      } else {
+        scores[p.id] = 55;
+      }
+    }
+    return scores;
+  }, [sitePages, siteSettings, activePage?.id, liveSeoScore]);
+
   const insertPaletteTemplate = useCallback(
     (item: PaletteCatalogItem, targetIndex?: number) => {
       const editorCtx = (window as WindowWithBridge).editorWindowAPI
@@ -408,17 +750,27 @@ export function StudioWorkspace() {
         return;
       }
 
-      const index =
-        typeof targetIndex === "number" ? targetIndex : sections.length;
+      const fieldName = rootCollectionFieldRef.current;
+      const index = Math.max(
+        0,
+        Math.min(
+          sections.length,
+          typeof targetIndex === "number" ? targetIndex : sections.length
+        )
+      );
       const blockCopy = clonePaletteEntryFresh(item.entry);
 
-      editorCtx.actions.insertItem({
-        name: "data",
-        index,
-        block: blockCopy,
-      });
-
-      setStatusNote(`Inserted "${item.label}" at position ${index + 1}`);
+      try {
+        editorCtx.actions.insertItem({
+          name: fieldName,
+          index,
+          block: blockCopy,
+        });
+        setStatusNote(`Added "${item.label}"`);
+      } catch (err) {
+        console.warn("Could not insert block:", err);
+        setStatusNote(`Couldn't add "${item.label}" here`);
+      }
     },
     [sections.length]
   );
@@ -460,7 +812,8 @@ export function StudioWorkspace() {
         doc!,
         win!,
         e.clientY,
-        sectionsLengthRef.current
+        sectionsLengthRef.current,
+        isEditingLayoutRef.current
       );
       const indicator = ensureDropIndicator(doc!);
       indicator.style.top = `${indicatorTop}px`;
@@ -493,15 +846,23 @@ export function StudioWorkspace() {
     const handleDrop = (e: DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      const { index } = resolveCanvasDropTarget(
-        doc!,
-        win!,
-        e.clientY,
-        sectionsLengthRef.current
-      );
-      removeIndicator();
-      insertPaletteTemplateRef.current(draggingTemplate, index);
-      setDraggingTemplate(null);
+      try {
+        const { index } = resolveCanvasDropTarget(
+          doc!,
+          win!,
+          e.clientY,
+          sectionsLengthRef.current,
+          isEditingLayoutRef.current
+        );
+        removeIndicator();
+        insertPaletteTemplateRef.current(draggingTemplate, index);
+      } catch (err) {
+        console.warn("Drop failed safely:", err);
+        removeIndicator();
+        setStatusNote("Couldn't drop that block here");
+      } finally {
+        setDraggingTemplate(null);
+      }
     };
 
     doc.addEventListener("dragover", handleDragOver);
@@ -525,16 +886,17 @@ export function StudioWorkspace() {
     ) {
       return;
     }
+    const fieldName = rootCollectionFieldRef.current;
     const chosen = await editorCtx.actions.openComponentPicker({
-      path: "data",
+      path: fieldName,
     });
     if (chosen) {
       editorCtx.actions.insertItem({
-        name: "data",
+        name: fieldName,
         index: sections.length,
         block: chosen,
       });
-      setStatusNote(`Inserted "${chosen._component}" via Section Picker`);
+      setStatusNote(`Added "${chosen._component}"`);
     }
   }, [sections.length]);
 
@@ -551,30 +913,36 @@ export function StudioWorkspace() {
       return;
     }
 
+    const fieldName = rootCollectionFieldRef.current;
     editorCtx.actions.runChange(() => {
-      editorCtx.form?.mutators?.move?.("data", fromIdx, toIdx);
-      return [`data.${toIdx}`];
+      editorCtx.form?.mutators?.move?.(fieldName, fromIdx, toIdx);
+      return [`${fieldName}.${toIdx}`];
     });
     setStatusNote(`Moved section ${fromIdx + 1} → ${toIdx + 1}`);
   }, []);
 
   const handleFocusSection = useCallback((index: number) => {
+    const fieldName = rootCollectionFieldRef.current;
     (
       window as WindowWithBridge
-    ).editorWindowAPI?.editorContext?.setFocussedField?.([`data.${index}`]);
+    ).editorWindowAPI?.editorContext?.setFocussedField?.([
+      `${fieldName}.${index}`,
+    ]);
   }, []);
 
   const handleDuplicateSection = useCallback((index: number) => {
+    const fieldName = rootCollectionFieldRef.current;
     const actions = (window as WindowWithBridge).editorWindowAPI?.editorContext
       ?.actions;
-    actions?.duplicateItems?.([`data.${index}`]);
+    actions?.duplicateItems?.([`${fieldName}.${index}`]);
     setStatusNote(`Duplicated section ${index + 1}`);
   }, []);
 
   const handleDeleteSection = useCallback((index: number) => {
+    const fieldName = rootCollectionFieldRef.current;
     const actions = (window as WindowWithBridge).editorWindowAPI?.editorContext
       ?.actions;
-    actions?.removeItems?.([`data.${index}`]);
+    actions?.removeItems?.([`${fieldName}.${index}`]);
     setStatusNote(`Removed section ${index + 1}`);
   }, []);
 
@@ -585,6 +953,8 @@ export function StudioWorkspace() {
       setStatusNote(`Flushing before switching to ${nextDocId}…`);
       try {
         await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
+        setActivePageId(null);
+        setActiveLayoutId(null);
         setActiveDocId(nextDocId);
         setStatusNote(`Switched to "${nextDocId}" (0 iframe reloads)`);
       } finally {
@@ -594,17 +964,269 @@ export function StudioWorkspace() {
     [activeDocId, isBusy]
   );
 
+  const handleSelectSitePage = useCallback(
+    async (page: PageRecord) => {
+      if (page.id === activePageId && !activeLayoutId) return;
+      setIsBusy(true);
+      try {
+        await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
+        await syncShowcaseSiteStateToServer();
+        lastEditedPageIdRef.current = page.id;
+        setActiveLayoutId(null);
+        setActivePageId(page.id);
+        setActiveDocId(page.documentId);
+        setStatusNote(`Editing "${page.title}" (${page.path})`);
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [activePageId, activeLayoutId]
+  );
+
+  const handleSelectLayout = useCallback(
+    async (layout: LayoutRecord) => {
+      if (layout.id === activeLayoutId) return;
+      setIsBusy(true);
+      try {
+        await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
+        await syncShowcaseSiteStateToServer();
+        if (activePageId) {
+          lastEditedPageIdRef.current = activePageId;
+        }
+        setActivePageId(null);
+        setActiveLayoutId(layout.id);
+        setActiveDocId(layout.documentId);
+        setSeoPanelOpen(false);
+        setStatusNote(`Editing Header & Footer "${layout.name}"`);
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [activeLayoutId, activePageId]
+  );
+
+  const handleEditLayoutFromCanvas = useCallback(
+    async (layoutDocId: string) => {
+      const target = siteLayouts.find((l) => l.documentId === layoutDocId);
+      if (target) {
+        await handleSelectLayout(target);
+      }
+    },
+    [siteLayouts, handleSelectLayout]
+  );
+
+  const handleUpdatePageSeo = useCallback(
+    async (
+      nextSeo: PageSeoConfig,
+      options?: { slug?: string; path?: string }
+    ) => {
+      if (!activePage) return;
+      const updated: PageRecord = {
+        ...activePage,
+        seo: nextSeo,
+        ...(options?.slug ? { slug: options.slug } : {}),
+        ...(options?.path ? { path: options.path } : {}),
+      };
+      await showcaseBackend.pages.update(updated);
+      await reloadSiteRecords();
+      await syncShowcaseSiteStateToServer();
+      setStatusNote(`Saved SEO for "${activePage.title}"`);
+    },
+    [activePage, reloadSiteRecords]
+  );
+
+  const handleSaveSiteSettings = useCallback(
+    async (next: SiteSettings) => {
+      await showcaseBackend.siteSettings.save(next);
+      await reloadSiteRecords();
+      await syncShowcaseSiteStateToServer();
+      setStatusNote("Saved Site SEO settings");
+    },
+    [reloadSiteRecords]
+  );
+
+  const handleCreateRedirect = useCallback(
+    async (payload: Omit<RedirectRecord, "id" | "createdAt">) => {
+      await showcaseBackend.redirects.create(payload);
+      await reloadSiteRecords();
+      await syncShowcaseSiteStateToServer();
+    },
+    [reloadSiteRecords]
+  );
+
+  const handleToggleRedirect = useCallback(
+    async (redirect: RedirectRecord) => {
+      await showcaseBackend.redirects.update({
+        ...redirect,
+        enabled: !redirect.enabled,
+      });
+      await reloadSiteRecords();
+      await syncShowcaseSiteStateToServer();
+    },
+    [reloadSiteRecords]
+  );
+
+  const handleDeleteRedirect = useCallback(
+    async (id: string) => {
+      await showcaseBackend.redirects.delete({ id });
+      await reloadSiteRecords();
+      await syncShowcaseSiteStateToServer();
+    },
+    [reloadSiteRecords]
+  );
+
+  const handlePagesChanged = useCallback(async () => {
+    await reloadSiteRecords();
+    setLayoutRevision((r) => r + 1);
+    await syncShowcaseSiteStateToServer();
+  }, [reloadSiteRecords]);
+
+  const handleCreatePageDocument = useCallback(
+    async (args: {
+      title: string;
+      kind: PageKind;
+      rootComponentId: string;
+      systemPageType?: SystemPageType;
+    }): Promise<string> => {
+      const id = `doc_${Date.now().toString(36)}_${Math.random()
+        .toString(36)
+        .slice(2, 7)}`;
+
+      if (args.kind === "system") {
+        const is404 = args.systemPageType === "404";
+        const created = await showcaseBackend.documents.create({
+          entry: {
+            _id: id,
+            _component: args.rootComponentId,
+            data: [
+              {
+                _id: `${id}_err`,
+                _component: "ErrorStateSection",
+                statusCode: is404 ? "404" : "500",
+                heading: is404 ? "Page not found" : "Something went wrong",
+                message: is404
+                  ? "We couldn't find the page you're looking for in this section."
+                  : "An unexpected error occurred while loading this page.",
+                primaryCtaLabel: "Back to Home",
+                primaryCtaHref: "/site",
+                secondaryCtaLabel: "Browse Articles",
+                secondaryCtaHref: "/site/posts",
+              },
+            ],
+          },
+        });
+        return created.id;
+      }
+
+      if (args.kind === "dynamic") {
+        const created = await showcaseBackend.documents.create({
+          entry: {
+            _id: id,
+            _component: "PostDetailPage",
+            data: [
+              {
+                _id: `${id}_detail`,
+                _component: "PostDetailSection",
+                post: {
+                  id: "$.post",
+                  key: "self",
+                  widgetId: "@easyblocks/document-data",
+                },
+                backLabel: "← Back to all articles",
+                backHref: "/site/posts",
+                showRelated: true,
+              },
+            ],
+          },
+        });
+        return created.id;
+      }
+
+      const created = await showcaseBackend.documents.create({
+        entry: {
+          _id: id,
+          _component: args.rootComponentId,
+          data: [],
+        },
+      });
+      return created.id;
+    },
+    []
+  );
+
+  const handleCreateLayoutDocument = useCallback(
+    async (args: {
+      name: string;
+      rootComponentId: string;
+      scopePath?: string;
+    }): Promise<string> => {
+      const id = `doc_layout_${Date.now().toString(36)}_${Math.random()
+        .toString(36)
+        .slice(2, 7)}`;
+      const scopeLabel =
+        args.scopePath && args.scopePath !== "/" ? args.scopePath : "Site";
+      const created = await showcaseBackend.documents.create({
+        entry: {
+          _id: id,
+          _component: args.rootComponentId,
+          sections: [
+            {
+              _id: `${id}_header`,
+              _component: "SiteHeader",
+              brandName: `${scopeLabel} · Easyblocks`,
+              brandHref:
+                args.scopePath && args.scopePath !== "/"
+                  ? `/site${args.scopePath}`
+                  : "/site",
+              sticky: true,
+              links: [
+                { label: "Home", href: "/site" },
+                { label: "About", href: "/site/about" },
+                { label: "Blog", href: "/site/posts" },
+              ],
+              ctaLabel: "Open Studio",
+              ctaHref: "/studio",
+            },
+            {
+              _id: `${id}_slot`,
+              _component: "@easyblocks/page-slot",
+              tag: "main",
+            },
+            {
+              _id: `${id}_footer`,
+              _component: "SiteFooter",
+              brandName: "Easyblocks Demo",
+              tagline: `Shared layout wrapping ${args.scopePath ?? "/"}/*`,
+              links: [
+                { label: "Home", href: "/site" },
+                { label: "Blog", href: "/site/posts" },
+                { label: "Sitemap", href: "/sitemap.xml" },
+              ],
+              copyright: "© 2026 Easyblocks Demo",
+            },
+          ],
+        },
+      });
+      return created.id;
+    },
+    []
+  );
+
   const handleFlushSave = useCallback(async () => {
     setIsBusy(true);
     setStatusNote("Flushing save…");
     try {
       await (window as WindowWithBridge).editorWindowAPI?.flushSave?.();
+      if (activeLayoutId) {
+        setLayoutRevision((r) => r + 1);
+      }
+      await syncShowcaseSiteStateToServer();
       const stamp = new Date().toLocaleTimeString();
-      setStatusNote(`Saved at ${stamp}`);
+      setStatusNote(`Saved & synced to SSR at ${stamp}`);
     } finally {
       setIsBusy(false);
     }
-  }, []);
+  }, [activeLayoutId]);
 
   const handleResetPage = useCallback(async () => {
     if (isBusy) return;
@@ -621,25 +1243,34 @@ export function StudioWorkspace() {
 
   const filteredCategories = useMemo(() => {
     const q = cleanString(paletteQuery).toLowerCase();
-    return PALETTE_CATEGORY_ORDER.map((category) => ({
-      category,
-      items: PALETTE_CATALOG.filter((item) => {
-        if (item.category !== category) return false;
-        if (!q) return true;
-        return (
-          item.label.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q)
-        );
-      }),
-    })).filter((group) => group.items.length > 0);
-  }, [paletteQuery]);
+    const combinedCatalog = isEditingLayout
+      ? [...LAYOUT_PALETTE_ITEMS, ...PALETTE_CATALOG]
+      : PALETTE_CATALOG;
+    return PALETTE_CATEGORY_ORDER.filter(
+      (cat) => isEditingLayout || cat !== "Header & Footer"
+    )
+      .map((category) => ({
+        category,
+        items: combinedCatalog.filter((item) => {
+          if (item.category !== category) return false;
+          if (!q) return true;
+          return (
+            item.label.toLowerCase().includes(q) ||
+            item.description.toLowerCase().includes(q) ||
+            item.category.toLowerCase().includes(q)
+          );
+        }),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [paletteQuery, isEditingLayout]);
 
   const activeSectionIndex = useMemo(() => {
     if (focussedField.length === 0) return -1;
-    const match = /^data\.(\d+)/.exec(focussedField[0]);
+    const regex =
+      rootCollectionField === "sections" ? /^sections\.(\d+)/ : /^data\.(\d+)/;
+    const match = regex.exec(focussedField[0]);
     return match ? Number(match[1]) : -1;
-  }, [focussedField]);
+  }, [focussedField, rootCollectionField]);
 
   return (
     <div className="eb-studio-shell">
@@ -661,6 +1292,9 @@ export function StudioWorkspace() {
                   if (latest) {
                     const nextSections = Array.isArray(latest.formValues?.data)
                       ? latest.formValues.data
+                      : Array.isArray((latest.formValues as any)?.sections)
+                      ? ((latest.formValues as any)
+                          .sections as NoCodeComponentEntry[])
                       : [];
                     const nextFocus = Array.isArray(latest.focussedField)
                       ? latest.focussedField
@@ -804,6 +1438,105 @@ export function StudioWorkspace() {
             {statusNote}
           </span>
 
+          {activeLayoutForEditing ? (
+            <div
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <span
+                style={{
+                  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: "4px 8px",
+                  borderRadius: 6,
+                  background: "#f3e8ff",
+                  color: "#7e22ce",
+                  border: "1px solid #e9d5ff",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {activeLayoutForEditing.scopePath &&
+                activeLayoutForEditing.scopePath !== "/"
+                  ? `app${activeLayoutForEditing.scopePath}/layout`
+                  : "app/layout"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetPage =
+                    sitePages.find(
+                      (p) => p.id === lastEditedPageIdRef.current
+                    ) ??
+                    sitePages.find((p) => p.path === "/") ??
+                    sitePages[0];
+                  if (targetPage) {
+                    void handleSelectSitePage(targetPage);
+                  }
+                }}
+                className="eb-studio-btn is-primary"
+                title="Finish editing layout and return to your page"
+              >
+                <ArrowLeft size={12} />
+                <span>Back to Page</span>
+              </button>
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => setSeoPanelOpen((open) => !open)}
+            disabled={!activePage}
+            className={`eb-studio-btn${isSeoPanelOpen ? " is-primary" : ""}`}
+            title="Search & Social Preview (Google readiness)"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            {liveSeoScore ? (
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "999px",
+                  background:
+                    liveSeoScore.score >= 85
+                      ? "#10b981"
+                      : liveSeoScore.score >= 65
+                      ? "#f59e0b"
+                      : "#ef4444",
+                }}
+              />
+            ) : (
+              <Search size={12} />
+            )}
+            <span>{liveSeoScore ? `SEO · ${liveSeoScore.score}` : "SEO"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSiteSeoModalOpen(true)}
+            className="eb-studio-btn"
+            title="Site SEO Defaults, Robots.txt & Redirects"
+          >
+            <Settings size={12} />
+            <span>Site</span>
+          </button>
+
+          <a
+            href={activeLivePath}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              void Promise.resolve(
+                (window as WindowWithBridge).editorWindowAPI?.flushSave?.()
+              ).then(() => syncShowcaseSiteStateToServer());
+            }}
+            className="eb-studio-btn"
+            title={`Open live SSR route: ${activeLivePath}`}
+          >
+            <ExternalLink size={12} />
+            <span>Live SSR</span>
+          </a>
+
           <Link
             href={`/preview?doc=${encodeURIComponent(activeDocId)}`}
             onClick={() => {
@@ -826,13 +1559,23 @@ export function StudioWorkspace() {
             <div className="eb-left-tabs">
               <button
                 type="button"
+                onClick={() => setLeftTab("pages")}
+                className={`eb-left-tab${
+                  leftTab === "pages" ? " is-active" : ""
+                }`}
+              >
+                <FileText size={13} />
+                <span>Pages ({sitePages.length})</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setLeftTab("components")}
                 className={`eb-left-tab${
                   leftTab === "components" ? " is-active" : ""
                 }`}
               >
                 <LayoutGrid size={13} />
-                <span>Components ({PALETTE_CATALOG.length})</span>
+                <span>Blocks</span>
               </button>
               <button
                 type="button"
@@ -846,7 +1589,32 @@ export function StudioWorkspace() {
               </button>
             </div>
 
-            {leftTab === "components" ? (
+            {leftTab === "pages" ? (
+              <div className="eb-left-pane" style={{ overflowY: "auto" }}>
+                <SitePagesPanel
+                  backend={showcaseBackend}
+                  pages={sitePages}
+                  layouts={siteLayouts}
+                  siteSettings={siteSettings}
+                  activePageId={activePageId}
+                  activeLayoutId={activeLayoutId}
+                  seoScoreByPageId={seoScoreByPageId}
+                  collections={{ posts: postsCollection }}
+                  defaultPageRootComponent="StandardPage"
+                  defaultLayoutRootComponent="SiteLayout"
+                  onSelectPage={handleSelectSitePage}
+                  onSelectLayout={handleSelectLayout}
+                  onOpenPageSeo={(page) => {
+                    void handleSelectSitePage(page);
+                    setSeoPanelOpen(true);
+                  }}
+                  onOpenSiteSeo={() => setSiteSeoModalOpen(true)}
+                  onPagesChanged={handlePagesChanged}
+                  onCreatePageDocument={handleCreatePageDocument}
+                  onCreateLayoutDocument={handleCreateLayoutDocument}
+                />
+              </div>
+            ) : leftTab === "components" ? (
               <div className="eb-left-pane">
                 <div className="eb-palette-search">
                   <Search size={13} />
@@ -1069,6 +1837,7 @@ export function StudioWorkspace() {
         <div
           className="eb-studio-mount"
           ref={mountRef}
+          style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
           onDragOver={(e) => {
             if (!draggingTemplate) return;
             e.preventDefault();
@@ -1084,26 +1853,92 @@ export function StudioWorkspace() {
             setDraggingTemplate(null);
           }}
         >
-          {ready ? (
-            <EasyblocksEditor
-              config={easyblocksConfig}
-              components={easyblocksComponents}
-              widgets={easyblocksWidgets}
-              externalData={externalData}
-              onExternalDataChange={handleExternalDataChange}
-              documentId={activeDocId}
-              documentRevision={documentRevision}
-              heightMode="container"
-              theme={theme}
-              canvasURL="/canvas"
-              readOnly={false}
+          {ready && activePage?.kind === "dynamic" && activeCollection ? (
+            <DynamicPreviewBar
+              page={activePage}
+              collection={activeCollection}
+              selectedItemId={selectedDynamicItem?.id ?? null}
+              onSelectItem={setSelectedDynamicItem}
+              basePath="/site"
             />
-          ) : (
-            <div className="eb-studio-loading">
-              Seeding IndexedDB documents…
-            </div>
-          )}
+          ) : null}
+
+          <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
+            {ready ? (
+              <EasyblocksEditor
+                config={easyblocksConfig}
+                components={easyblocksComponents}
+                widgets={easyblocksWidgets}
+                externalData={effectiveExternalData}
+                onExternalDataChange={handleExternalDataChange}
+                documentId={activeDocId}
+                documentRevision={documentRevision}
+                layoutDocumentId={effectivePreviewLayout?.documentId ?? null}
+                layoutRevision={layoutRevision}
+                layoutName={
+                  activeLayoutForEditing
+                    ? null
+                    : effectivePreviewLayout?.name ?? null
+                }
+                onEditLayout={(layoutDocId) => {
+                  void handleEditLayoutFromCanvas(layoutDocId);
+                }}
+                heightMode="container"
+                theme={theme}
+                canvasURL="/canvas"
+                readOnly={false}
+              />
+            ) : (
+              <div className="eb-studio-loading">
+                Seeding IndexedDB documents & site pages…
+              </div>
+            )}
+          </div>
         </div>
+
+        {isSeoPanelOpen && activePage && siteSettings ? (
+          <aside
+            aria-label="Page SEO Auditor and Meta Editor"
+            style={{
+              width: 380,
+              flexShrink: 0,
+              borderLeft: "1px solid #e2e8f0",
+              background: "#ffffff",
+              overflowY: "auto",
+            }}
+          >
+            <PageSeoPanel
+              page={activePage}
+              siteSettings={siteSettings}
+              allPages={sitePages}
+              entry={liveFormValues}
+              externalData={effectiveExternalData}
+              dynamicItem={selectedDynamicItem}
+              locale="en-US"
+              basePath="/site"
+              onUpdateSeo={handleUpdatePageSeo}
+              onFocusPath={(path) => {
+                (
+                  window as WindowWithBridge
+                ).editorWindowAPI?.editorContext?.setFocussedField?.([path]);
+              }}
+              onClose={() => setSeoPanelOpen(false)}
+            />
+          </aside>
+        ) : null}
+
+        {siteSettings ? (
+          <SiteSeoModal
+            isOpen={isSiteSeoModalOpen}
+            siteSettings={siteSettings}
+            redirects={siteRedirects}
+            onClose={() => setSiteSeoModalOpen(false)}
+            onSaveSiteSettings={handleSaveSiteSettings}
+            onCreateRedirect={handleCreateRedirect}
+            onToggleRedirect={handleToggleRedirect}
+            onDeleteRedirect={handleDeleteRedirect}
+          />
+        ) : null}
       </div>
     </div>
   );
