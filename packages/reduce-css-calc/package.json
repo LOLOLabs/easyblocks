@@ -1,6 +1,6 @@
 {
   "name": "@lololabs/easyblocks-reduce-css-calc",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reduce CSS calc() expressions cleanly for LOLOLabs Easyblocks SDK responsive tokens",
   "keywords": [
     "easyblocks",

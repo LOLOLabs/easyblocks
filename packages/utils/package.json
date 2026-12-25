@@ -1,6 +1,6 @@
 {
   "name": "@lololabs/easyblocks-utils",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shared object, array, path, deep cloning, deep equality, and React utility helpers for LOLOLabs Easyblocks SDK",
   "author": "LOLOLabs",
   "license": "AGPL-3.0-only",

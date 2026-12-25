@@ -7,38 +7,53 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const outDir = path.join(rootDir, "dist-packages");
 
+function readPkgVersion(dir) {
+  const pkgJsonPath = path.join(rootDir, "packages", dir, "package.json");
+  return JSON.parse(fs.readFileSync(pkgJsonPath, "utf8")).version;
+}
+
+const coreVersion = readPkgVersion("core");
+
 const PACKAGES = [
   {
     name: "@lololabs/easyblocks-core",
-    tarball: "lololabs-easyblocks-core-1.0.0.tgz",
+    dir: "core",
     expectedCoreDep: null,
   },
   {
     name: "@lololabs/easyblocks-canvas",
-    tarball: "lololabs-easyblocks-canvas-1.0.0.tgz",
-    expectedCoreDep: "^1.0.0",
+    dir: "canvas",
+    expectedCoreDep: `^${coreVersion}`,
   },
   {
     name: "@lololabs/easyblocks-editor",
-    tarball: "lololabs-easyblocks-editor-1.0.0.tgz",
-    expectedCoreDep: "^1.0.0",
+    dir: "editor",
+    expectedCoreDep: `^${coreVersion}`,
   },
   {
     name: "@lololabs/easyblocks-design-system",
-    tarball: "lololabs-easyblocks-design-system-1.0.0.tgz",
+    dir: "design-system",
     expectedCoreDep: null,
   },
   {
     name: "@lololabs/easyblocks-utils",
-    tarball: "lololabs-easyblocks-utils-1.0.0.tgz",
+    dir: "utils",
     expectedCoreDep: null,
   },
   {
     name: "@lololabs/easyblocks-reduce-css-calc",
-    tarball: "lololabs-easyblocks-reduce-css-calc-1.0.0.tgz",
+    dir: "reduce-css-calc",
     expectedCoreDep: null,
   },
-];
+].map((pkg) => {
+  const version = readPkgVersion(pkg.dir);
+  const slug = pkg.name.replace(/^@/, "").replace("/", "-");
+  return {
+    ...pkg,
+    version,
+    tarball: `${slug}-${version}.tgz`,
+  };
+});
 
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
@@ -87,9 +102,9 @@ for (const spec of PACKAGES) {
   if (pkg.name !== spec.name) {
     throw new Error(`Unexpected package name in ${spec.tarball}: ${pkg.name}`);
   }
-  if (pkg.version !== "1.0.0") {
+  if (pkg.version !== spec.version) {
     throw new Error(
-      `Unexpected package version in ${spec.tarball}: ${pkg.version}`
+      `Unexpected package version in ${spec.tarball}: ${pkg.version} (expected ${spec.version})`
     );
   }
   if (pkg.publishConfig?.access !== "public") {
